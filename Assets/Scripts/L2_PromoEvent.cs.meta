@@ -1,0 +1,23 @@
+fileFormatVersion: 2
+guid: 8783743cc4869d048a868579da646a89
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - promoGamePanel: {instanceID: 0}
+  - promoQuestionPanel: {instanceID: 0}
+  - promoImage: {instanceID: 0}
+  - blockSprite: {fileID: 21300000, guid: c6fd259888d28eb45a85458db84679a8, type: 3}
+  - openSprite: {fileID: 21300000, guid: 652bb50ba9a6b4244874796bd33ba22b, type: 3}
+  - leftArrowSprite: {fileID: 21300000, guid: 735b7ae931898aa46b4bb46d79358915, type: 3}
+  - rightArrowSprite: {fileID: 21300000, guid: 0228b7daa98f73e448c0f839e58468b6, type: 3}
+  - successText: {instanceID: 0}
+  - footstepSound: {instanceID: 0}
+  - leftOptionImage: {instanceID: 0}
+  - rightOptionImage: {instanceID: 0}
+  - selectSound: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
