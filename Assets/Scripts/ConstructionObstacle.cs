@@ -19,7 +19,17 @@ public class ConstructionObstacle : MonoBehaviour
             return;
         }
 
+        // 菁英家庭技能期間：不觸發施工區暈眩
+        if (FamilySkillManager.ignoreObstacle)
+        {
+            Debug.Log("菁英家庭技能中：無視施工區暈眩");
+            Destroy(gameObject);
+            return;
+        }
+
         Debug.Log("成功觸發施工區暈眩");
         status.HitConstruction();
+
+        Destroy(gameObject);
     }
 }

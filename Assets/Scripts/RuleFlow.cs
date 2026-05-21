@@ -8,6 +8,9 @@ public class RuleFlow : MonoBehaviour
     [Header("規則總面板")]
     public GameObject rulePanel;
 
+    [Header("情境背景 Panel")]
+    public GameObject backgroundPanel;
+
     [Header("規則頁面，可依關卡數量調整")]
     public GameObject[] pages;
 
@@ -62,6 +65,17 @@ public class RuleFlow : MonoBehaviour
     Coroutine leftArrowCoroutine;
     Coroutine rightArrowCoroutine;
 
+    [Header("規則後是否先播動畫")]
+public bool playPreviewBeforeStart = false;
+
+[Header("動畫停留時間")]
+public float previewAnimationTime = 2f;
+
+[Header("START 前要關掉的動畫畫面")]
+public GameObject previewPanelToHideBeforeStart;
+
+[Header("START 前要先顯示的遊戲畫面")]
+public GameObject gamePanelToShowBeforeStart;
     
 
     bool autoPlaying = false;
@@ -73,6 +87,9 @@ public class RuleFlow : MonoBehaviour
     {
         if (rulePanel != null)
             rulePanel.SetActive(false);
+
+        if (backgroundPanel != null)
+            backgroundPanel.SetActive(false);
 
         if (centerRemainingPanel != null)
         centerRemainingPanel.SetActive(false);
@@ -90,10 +107,10 @@ public class RuleFlow : MonoBehaviour
     int seconds = Mathf.CeilToInt(specialRemainingTime);
 
     if (centerRemainingSecondsText != null)
-        centerRemainingSecondsText.text = seconds + " 秒";
+        centerRemainingSecondsText.text = seconds .ToString() ;
 
     if (topLeftSecondsText != null)
-        topLeftSecondsText.text = seconds + " 秒";
+        topLeftSecondsText.text = seconds .ToString() ;
 }
 
     void Update()
@@ -152,6 +169,12 @@ if (Input.GetKeyDown(KeyCode.D))
     isTransitioning = false;
     autoPlaying = true;
 
+    // 情境開始時打開背景 Panel
+    if (backgroundPanel != null)
+    {
+        backgroundPanel.SetActive(true);
+    }
+
     if (rulePanel != null)
     {
         rulePanel.SetActive(true);
@@ -165,10 +188,8 @@ if (Input.GetKeyDown(KeyCode.D))
 
     ShowPage();
 
-    // 背景跑酷暫停
     Time.timeScale = 0f;
 
-    // 正式倒數也暫停，因為規則期間不扣時間
     if (timerSystem != null)
         timerSystem.StopTimer();
 
@@ -235,34 +256,21 @@ if (Input.GetKeyDown(KeyCode.D))
     }
 }
 
-   IEnumerator ShowStartNoticeThenStartMiniGame()
+ IEnumerator ShowStartNoticeThenStartMiniGame()
 {
     isTransitioning = true;
 
-    // 關掉規則
+    // 關掉規則面板
     if (rulePanel != null)
         rulePanel.SetActive(false);
 
-    // 先取得正式剩餘時間，但還不開始扣
+    // 先記錄目前主遊戲剩餘時間
     if (timerSystem != null)
         specialRemainingTime = timerSystem.GetCurrentTimeInt();
 
-    // 第一段：中間顯示「剩餘時間：圖片 + 秒數」
-    if (centerRemainingPanel != null)
-    {
-        centerRemainingPanel.SetActive(true);
-        centerRemainingPanel.transform.SetAsLastSibling();
-    }
-
     UpdateSpecialTimeUI();
 
-    yield return new WaitForSecondsRealtime(remainingNoticeTime);
-
-    // 中間剩餘時間消失
-    if (centerRemainingPanel != null)
-        centerRemainingPanel.SetActive(false);
-
-    // 先顯示奶奶遊戲畫面，但不開始
+    // 先顯示小遊戲預覽 / 動畫畫面
     ISpecialMiniGamePreview preview = miniGameBehaviour as ISpecialMiniGamePreview;
 
     if (preview != null)
@@ -274,7 +282,44 @@ if (Input.GetKeyDown(KeyCode.D))
         Debug.LogWarning("miniGameBehaviour 沒有實作 ISpecialMiniGamePreview");
     }
 
-    // 左上角顯示「圖片 + 秒數」
+    // 只有勾選 playPreviewBeforeStart 的關卡，才等動畫時間
+    // 也就是第三關會在這裡等 previewAnimationTime 秒
+    if (playPreviewBeforeStart)
+    {
+        Debug.Log("【RuleFlow】等待動畫播放 " + previewAnimationTime );
+        yield return new WaitForSecondsRealtime(previewAnimationTime);
+    }
+
+    // 動畫播完後，先關掉動畫畫面
+if (previewPanelToHideBeforeStart != null)
+{
+    previewPanelToHideBeforeStart.SetActive(false);
+}
+
+// 動畫播完後，先切到遊戲畫面
+if (gamePanelToShowBeforeStart != null)
+{
+    gamePanelToShowBeforeStart.SetActive(true);
+    gamePanelToShowBeforeStart.transform.SetAsLastSibling();
+}
+
+// 然後 START 疊在遊戲畫面上
+if (startPanel != null)
+{
+    startPanel.SetActive(true);
+    startPanel.transform.SetAsLastSibling();
+}
+
+    if (startTitleText != null)
+        startTitleText.text = startTitle;
+
+    yield return new WaitForSecondsRealtime(startNoticeTime);
+
+    // START 消失
+    if (startPanel != null)
+        startPanel.SetActive(false);
+
+    // 顯示左上角倒數
     if (topLeftRemainingPanel != null)
     {
         topLeftRemainingPanel.SetActive(true);
@@ -283,39 +328,30 @@ if (Input.GetKeyDown(KeyCode.D))
 
     UpdateSpecialTimeUI();
 
-    // 中間顯示 START
-    if (startPanel != null)
-    {
-        startPanel.SetActive(true);
-        startPanel.transform.SetAsLastSibling();
-    }
-
-    if (startTitleText != null)
-        startTitleText.text = startTitle;
-
-    // START 顯示 2 秒，這段不倒數、不動指針
-    yield return new WaitForSecondsRealtime(startNoticeTime);
-
-    // START 消失
-    if (startPanel != null)
-        startPanel.SetActive(false);
-
-    // START 結束後，才開始內部倒數
+    // START 後才開始特殊倒數
     specialTimerRunning = true;
 
-    // START 結束後，才正式開始小遊戲
+    // START 後才正式開始小遊戲
     ISpecialMiniGame miniGame = miniGameBehaviour as ISpecialMiniGame;
 
     if (miniGame != null)
     {
         miniGame.StartMiniGame();
+
+        if (topLeftRemainingPanel != null)
+        {
+            topLeftRemainingPanel.SetActive(true);
+            topLeftRemainingPanel.transform.SetAsLastSibling();
+        }
+
+        UpdateSpecialTimeUI();
     }
     else
     {
         Debug.LogWarning("miniGameBehaviour 沒有實作 ISpecialMiniGame");
     }
 
-    
+    isTransitioning = false;
 }
 
 public void PauseSpecialTimer()
@@ -384,6 +420,12 @@ public void FinishSpecialFlow()
 
     UpdateSpecialTimeUI();
 
+    if (topLeftRemainingPanel != null)
+        topLeftRemainingPanel.SetActive(false);
+
+    if (backgroundPanel != null)
+        backgroundPanel.SetActive(false);
+
     Time.timeScale = 1f;
 }
 
@@ -427,4 +469,20 @@ IEnumerator ArrowScaleEffect(Transform arrow)
 
     arrow.localScale = originalScale;
 }
+
+public float GetSpecialTime()
+{
+    return specialRemainingTime;
+}
+
+public void CloseSpecialUIOnly()
+{
+    if (topLeftRemainingPanel != null)
+        topLeftRemainingPanel.SetActive(false);
+
+    if (backgroundPanel != null)
+        backgroundPanel.SetActive(false);
+}
+
+
 }

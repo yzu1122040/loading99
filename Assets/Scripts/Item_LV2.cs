@@ -21,56 +21,61 @@ public class Item_Level2 : MonoBehaviour
     public AudioClip hitSound;
 
     private void OnTriggerEnter(Collider other)
+{
+    if (!other.CompareTag("Player")) return;
+    if (GameManager.instance == null) return;
+    if (GameManager.instance.gameEnded) return;
+    if (PlayerStatus.stopItemMove) return;
+
+    PlayerStatus status = other.GetComponent<PlayerStatus>();
+
+    if (status != null && status.isInvincible)
     {
-        if (!other.CompareTag("Player")) return;
-        if (GameManager.instance == null) return;
-         if (GameManager.instance.gameEnded) return;
-         if (PlayerStatus.stopItemMove) return;
+        return;
+    }
 
-        // 無敵閃爍狀態：道具和障礙物都不觸發
-        PlayerStatus status = other.GetComponent<PlayerStatus>();
-
-        if (status != null && status.isInvincible)
+    if (itemType == ItemType.Time)
+    {
+        if (GameManager.instance.timerSystem != null)
         {
+            GameManager.instance.timerSystem.AddTime(timeValue);
+        }
+
+        PlaySound(eatSound);
+    }
+    else if (itemType == ItemType.Elite)
+    {
+        if (GameManager.instance.eliteSystem != null)
+        {
+            GameManager.instance.eliteSystem.AddElite(eliteValue);
+        }
+
+        if (GameManager.instance.timerSystem != null)
+        {
+            GameManager.instance.timerSystem.AddTime(2f);
+        }
+
+        PlaySound(eatSound);
+    }
+    else if (itemType == ItemType.Obstacle)
+    {
+        if (FamilySkillManager.ignoreObstacle)
+        {
+            Debug.Log("菁英家庭技能中：無視障礙物");
+            Destroy(gameObject);
             return;
         }
-        if (itemType == ItemType.Time)
+
+        if (GameManager.instance.eliteSystem != null)
         {
-            if (GameManager.instance.timerSystem != null)
-            {
-                GameManager.instance.timerSystem.AddTime(timeValue);
-            }
-
-            PlaySound(eatSound);
+            GameManager.instance.eliteSystem.ReduceElite(obstacleElitePenalty);
         }
-        else if (itemType == ItemType.Elite)
-{
-    // 吃到菁英值道具：增加菁英值
-    if (GameManager.instance.eliteSystem != null)
-    {
-        GameManager.instance.eliteSystem.AddElite(eliteValue);
+
+        PlaySound(hitSound);
     }
 
-    // 吃到菁英值道具：額外增加 2 秒
-    if (GameManager.instance.timerSystem != null)
-    {
-        GameManager.instance.timerSystem.AddTime(2f);
-    }
-
-    PlaySound(eatSound);
+    Destroy(gameObject);
 }
-        else if (itemType == ItemType.Obstacle)
-        {
-            if (GameManager.instance.eliteSystem != null)
-            {
-                GameManager.instance.eliteSystem.ReduceElite(obstacleElitePenalty);
-            }
-
-            PlaySound(hitSound);
-        }
-
-        Destroy(gameObject);
-    }
 
     void PlaySound(AudioClip clip)
     {

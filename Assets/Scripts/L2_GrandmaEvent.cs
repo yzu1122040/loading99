@@ -9,6 +9,8 @@ public class Level2GrandmaEvent : MonoBehaviour, ISpecialMiniGame, ISpecialMiniG
     public GameObject grandmaGamePanel;
     public GameObject grandmaQuestionPanel;
 
+    
+
     [Header("指針遊戲")]
     public RectTransform pointer;
     public RectTransform pointerBar;
@@ -76,6 +78,8 @@ bool isChoosing = false;
     float pointerDir = 1f;
     bool pointerPaused = false;
     bool grandmaQuestionActive = false;
+    Color rewardText2OriginalColor;
+    bool hasSavedRewardText2Color = false;
 
 
     void Start()
@@ -136,7 +140,7 @@ bool isChoosing = false;
         return;
     }
 
-    Debug.Log("【Grandma】目前菁英值：" + GameManager.instance.eliteSystem.eliteValue);
+   
 
     if (GameManager.instance.eliteSystem.eliteValue >= triggerEliteValue)
     {
@@ -357,14 +361,15 @@ bool isChoosing = false;
 
 public void ChooseNo()
 {
-    // 不會：時間 +40
-    // 注意：特殊情境期間要加到 RuleFlow 的內部時間，不是直接加正式 TimerSystem
+    float rewardTime = 40f;
+    float currentSpecialTime = 0f;
+
     if (grandmaRuleFlow != null)
     {
-        grandmaRuleFlow.AddSpecialTime(40f);
+        currentSpecialTime = grandmaRuleFlow.GetSpecialTime();
     }
 
-    StartCoroutine(ShowRewardThenResume("+40", timeSprite));
+    StartCoroutine(ShowTimeRewardThenResume(currentSpecialTime, rewardTime));
 }
  void CloseQuestionPanel()
 {
@@ -384,11 +389,15 @@ IEnumerator ShowRewardThenResume(string rewardMessage, Sprite icon)
     if (grandmaQuestionPanel != null)
         grandmaQuestionPanel.SetActive(false);
 
-    if (rewardIcon2 != null)
-        rewardIcon2.gameObject.SetActive(false);
-
+    // 一般獎勵只顯示第一排
     if (rewardText2 != null)
         rewardText2.gameObject.SetActive(false);
+
+    if (rewardIcon2 != null)
+    {
+        rewardIcon2.enabled = true;
+        rewardIcon2.gameObject.SetActive(false);
+    }
 
     // 顯示獎勵提示
     if (rewardPopup != null)
@@ -397,11 +406,11 @@ IEnumerator ShowRewardThenResume(string rewardMessage, Sprite icon)
         rewardPopup.transform.SetAsLastSibling();
     }
 
-    if (rewardText != null)
-        rewardText.text = rewardMessage;
-
+    // 第一排圖片
     if (rewardIcon != null)
     {
+        rewardIcon.gameObject.SetActive(true);
+        rewardIcon.enabled = true;
         rewardIcon.sprite = icon;
 
         if (icon == eliteSprite)
@@ -416,16 +425,17 @@ IEnumerator ShowRewardThenResume(string rewardMessage, Sprite icon)
         }
     }
 
+    // 第一排文字
+    if (rewardText != null)
+    {
+        rewardText.gameObject.SetActive(true);
+        rewardText.text = rewardMessage;
+    }
+
     yield return new WaitForSecondsRealtime(popupShowTime);
 
     if (rewardPopup != null)
         rewardPopup.SetActive(false);
-
-    if (rewardIcon2 != null)
-        rewardIcon2.gameObject.SetActive(false);
-
-    if (rewardText2 != null)
-        rewardText2.gameObject.SetActive(false);
 
     // 特殊情境結束，交給 RuleFlow 恢復時間和背景
     if (grandmaRuleFlow != null)
@@ -442,6 +452,89 @@ IEnumerator ShowRewardThenResume(string rewardMessage, Sprite icon)
 
     isChoosing = false;
 }
+
+IEnumerator ShowTimeRewardThenResume(float currentSpecialTime, float rewardTime)
+{
+    grandmaQuestionActive = false;
+
+    if (grandmaQuestionPanel != null)
+        grandmaQuestionPanel.SetActive(false);
+
+    if (rewardPopup != null)
+    {
+        rewardPopup.SetActive(true);
+        rewardPopup.transform.SetAsLastSibling();
+    }
+
+    // 第一排：時間圖片 + 目前剩餘時間
+    if (rewardIcon != null)
+    {
+        rewardIcon.gameObject.SetActive(true);
+        rewardIcon.enabled = true;
+        rewardIcon.sprite = timeSprite;
+    }
+
+    if (rewardText != null)
+    {
+        rewardText.gameObject.SetActive(true);
+        rewardText.text = Mathf.CeilToInt(currentSpecialTime).ToString();
+    }
+
+    // 第二排：不要顯示圖片，只顯示 +40 秒
+    if (rewardIcon2 != null)
+    {
+        rewardIcon2.gameObject.SetActive(true);
+        rewardIcon2.enabled = false;
+    }
+
+    if (rewardText2 != null)
+    {
+          // 第一次使用時，先記住原本顏色
+    if (!hasSavedRewardText2Color)
+    {
+        rewardText2OriginalColor = rewardText2.color;
+        hasSavedRewardText2Color = true;
+    }
+
+    rewardText2.gameObject.SetActive(true);
+    rewardText2.text = "+ " + Mathf.CeilToInt(rewardTime).ToString() ;
+
+    // 只有額外獎勵數值顯示時變金色
+    rewardText2.color = new Color32(255, 202, 0, 255);
+    }
+
+    yield return new WaitForSecondsRealtime(popupShowTime);
+
+    // 顯示完才真的加特殊關卡時間
+    if (grandmaRuleFlow != null)
+    {
+        grandmaRuleFlow.AddSpecialTime(rewardTime);
+        grandmaRuleFlow.FinishSpecialFlow();
+    }
+    else
+    {
+        Time.timeScale = 1f;
+
+        if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+            GameManager.instance.timerSystem.ResumeTimer();
+    }
+
+    if (rewardPopup != null)
+        rewardPopup.SetActive(false);
+
+    // 還原第二排圖片狀態，避免之後第三關或其他獎勵壞掉
+    if (rewardIcon2 != null)
+    {
+        rewardIcon2.enabled = true;
+    }
+
+    if (rewardText2 != null)
+        rewardText2.gameObject.SetActive(false);
+
+    isChoosing = false;
+}
+
+
 
 public void ShowMiniGameScreen()
 {

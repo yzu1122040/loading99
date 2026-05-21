@@ -24,6 +24,7 @@ public class ItemSpawner_Level2 : MonoBehaviour
 
     void Update()
     {
+        if (FamilySkillManager.itemSpawnPaused) return;
         if (GameManager.instance == null) return;
         if (GameManager.instance.gameEnded) return;
 

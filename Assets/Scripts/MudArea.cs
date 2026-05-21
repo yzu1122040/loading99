@@ -15,6 +15,13 @@ public class MudArea : MonoBehaviour
             status = other.GetComponentInParent<PlayerStatus>();
         }
 
+        // 菁英家庭技能期間：不受泥土路影響
+        if (FamilySkillManager.ignoreObstacle)
+        {
+            Debug.Log("菁英家庭技能中：無視泥土路減速");
+            return;
+        }
+
         // 如果玩家正在無敵閃爍，就不受泥土影響
         if (status != null && status.isInvincible)
         {
@@ -31,6 +38,12 @@ public class MudArea : MonoBehaviour
     private void OnTriggerExit(Collider other)
     {
         if (!other.CompareTag("Player")) return;
+
+        // 菁英技能期間沒有加 mudCount，所以離開時也不要扣
+        if (FamilySkillManager.ignoreObstacle)
+        {
+            return;
+        }
 
         PlayerStatus.mudCount--;
 

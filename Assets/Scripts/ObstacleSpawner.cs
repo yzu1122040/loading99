@@ -23,6 +23,7 @@ public class ObstacleSpawner : MonoBehaviour
 
     void Update()
     {
+        if (FamilySkillManager.obstacleSpawnPaused) return;
         if (GameManager.instance != null && GameManager.instance.gameEnded) return;
         if (PlayerStatus.stopItemMove) return;
 

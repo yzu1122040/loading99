@@ -34,6 +34,7 @@ public class DogPackEventSpawner : MonoBehaviour
 
     void Update()
     {
+        if (FamilySkillManager.obstacleSpawnPaused) return;
         if (GameManager.instance == null) return;
         if (GameManager.instance.gameEnded) return;
         if (PlayerStatus.stopItemMove) return;

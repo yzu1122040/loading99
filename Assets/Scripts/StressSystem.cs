@@ -1,61 +1,117 @@
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections;
 
 public class StressSystem : MonoBehaviour
 {
+   
     public float stress = 0f;
+    
+    [Header("技能發動壓力值")]
+    public float skillReadyStress = 100f;
 
-    // ⭐ 上限要大於失敗門檻（200）
-    public float maxStress = 300f;
+    [Header("壓力增加速度")]
+    public float stressIncreaseSpeed = 3f;
 
+    [Header("UI")]
     public Text stressText;
+    public RectTransform stressIcon;
 
-    float timer = 0f;
+    [Header("滿壓力提醒")]
+    public float pulseSpeed = 2f;
+    public float pulseScale = 0.01f;
+
     int displayStress = -1;
+    Vector3 originalIconScale;
+
+    bool isReducingStress = false;
+    
+
+    void Start()
+    {
+        
+
+        if (stressIcon != null)
+        {
+            originalIconScale = stressIcon.localScale;
+        }
+    }
 
     void Update()
     {
-        IncreaseStress();
+        // 技能降壓期間，不自動增加壓力
+        if (!isReducingStress)
+        {
+            IncreaseStress();
+        }
+
+        stress = Mathf.Clamp(stress, 0f, skillReadyStress);
+
         UpdateUI();
+        UpdateStressWarning();
     }
 
-    void IncreaseStress()
+   void IncreaseStress()
+{
+    // 到技能門檻後停止增加
+    if (stress >= skillReadyStress)
     {
-        timer += Time.deltaTime;
-
-        // ⭐ 每秒增加壓力
-        stress += 3f * Time.deltaTime;
-
-        stress = Mathf.Clamp(stress, 0, maxStress);
-
-        CheckFail(); // ⭐ 每幀檢查是否爆掉
+        stress = skillReadyStress;
+        return;
     }
+
+    stress += stressIncreaseSpeed * Time.deltaTime;
+
+    if (stress > skillReadyStress)
+    {
+        stress = skillReadyStress;
+    }
+}
+
+    public bool IsFullStress()
+{
+    return stress >= skillReadyStress;
+}
 
     public void AddStress(float amount)
     {
-        stress += amount;
-        stress = Mathf.Clamp(stress, 0, maxStress);
+        if (isReducingStress) return;
 
-        CheckFail(); // ⭐ 增加時也要檢查
+        stress += amount;
+        stress = Mathf.Clamp(stress, 0f, skillReadyStress);
     }
 
     public void ReduceStress(float amount)
     {
         stress -= amount;
-        stress = Mathf.Clamp(stress, 0, maxStress);
+        stress = Mathf.Clamp(stress, 0f, skillReadyStress);
     }
 
-    void CheckFail()
+    public void StartReduceStressOverTime(float duration)
     {
-        if (GameManager.instance == null) return;
-        if (GameManager.instance.gameEnded) return;
+        StopAllCoroutines();
+        StartCoroutine(ReduceStressOverTime(duration));
+    }
 
-        // ⭐ 壓力超過門檻直接失敗
-        if (stress >= GameManager.instance.maxStressToFail)
+    IEnumerator ReduceStressOverTime(float duration)
+    {
+        isReducingStress = true;
+
+        float startStress = stress;
+        float timer = 0f;
+
+        while (timer < duration)
         {
-            Debug.Log("壓力爆表：" + stress);
-            GameManager.instance.FailGame();
+            timer += Time.deltaTime;
+
+            float t = timer / duration;
+            stress = Mathf.Lerp(startStress, 0f, t);
+
+            yield return null;
         }
+
+        stress = 0f;
+        isReducingStress = false;
     }
 
     void UpdateUI()
@@ -70,4 +126,24 @@ public class StressSystem : MonoBehaviour
             stressText.text = displayStress.ToString();
         }
     }
+
+    void UpdateStressWarning()
+{
+    if (stressIcon == null) return;
+
+    if (stress >= skillReadyStress && !isReducingStress)
+    {
+        // 0 ~ 1 之間來回變化
+        float t = Mathf.PingPong(Time.unscaledTime * pulseSpeed, 1f);
+
+        // 從原本大小 1 倍，放大到 pulseScale 倍
+        float scale = Mathf.Lerp(1f, pulseScale, t);
+
+        stressIcon.localScale = originalIconScale * scale;
+    }
+    else
+    {
+        stressIcon.localScale = originalIconScale;
+    }
+}
 }

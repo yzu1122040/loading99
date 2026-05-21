@@ -23,13 +23,23 @@ public class DogPackObstacle : MonoBehaviour
 
         if (status == null) return;
 
+        // 菁英家庭技能期間：不暈眩、不扣菁英值、不播撞擊音效
+        if (FamilySkillManager.ignoreObstacle)
+        {
+            Debug.Log("菁英家庭技能中：無視野狗障礙");
+            Destroy(gameObject);
+            return;
+        }
+
         if (status.isInvincible)
         {
             return;
         }
 
+        // 撞到野狗：暈眩
         status.HitConstruction();
 
+        // 撞到野狗：扣菁英值
         if (GameManager.instance.eliteSystem != null)
         {
             GameManager.instance.eliteSystem.ReduceElite(elitePenalty);

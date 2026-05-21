@@ -28,16 +28,24 @@ public class ScrollingFloor : MonoBehaviour
         if (GameManager.instance != null && GameManager.instance.gameEnded) return;
         if (PlayerStatus.stopItemMove) return;
 
-        MovePair(floor1, floor2, floorLength, floorResetZ);
-        MovePair(grassLeft1, grassLeft2, grassLeftLength, grassLeftResetZ);
-        MovePair(grassRight1, grassRight2, grassRightLength, grassRightResetZ);
+        float finalSpeed = moveSpeed;
+
+        // 菁英家庭技能發動時，地板一起加速
+        if (FamilySkillManager.eliteSprintActive)
+        {
+            finalSpeed *= FamilySkillManager.eliteSpeedMultiplier;
+        }
+
+        MovePair(floor1, floor2, floorLength, floorResetZ, finalSpeed);
+        MovePair(grassLeft1, grassLeft2, grassLeftLength, grassLeftResetZ, finalSpeed);
+        MovePair(grassRight1, grassRight2, grassRightLength, grassRightResetZ, finalSpeed);
     }
 
-    void MovePair(Transform obj1, Transform obj2, float length, float resetZ)
+    void MovePair(Transform obj1, Transform obj2, float length, float resetZ, float finalSpeed)
     {
         if (obj1 == null || obj2 == null) return;
 
-        Vector3 move = Vector3.back * moveSpeed * Time.deltaTime;
+        Vector3 move = Vector3.back * finalSpeed * Time.deltaTime;
 
         obj1.position += move;
         obj2.position += move;

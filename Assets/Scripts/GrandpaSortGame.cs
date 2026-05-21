@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections;
 
-public class GrandpaSortGame : MonoBehaviour
+public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGamePreview
 {
     public enum ItemType
     {
@@ -19,12 +19,16 @@ public class GrandpaSortGame : MonoBehaviour
         public ItemType type;
     }
 
+    [Header("特殊關卡規則流程")]
+    public RuleFlow event3RuleFlow;
+
     [Header("Panel")]
     public GameObject grandpaGamePanel;
     public GameObject storyPanel;
     public GameObject gamePanel;
     public GameObject resultPanel;
     public GameObject grandpaQuestionPanel;
+    
 
     [Header("UI - 遊戲中")]
     public TextMeshProUGUI timerText;
@@ -47,6 +51,7 @@ public class GrandpaSortGame : MonoBehaviour
     public float storyShowTime = 2f;
     public float wrongDelay = 0.4f;
     public int rewardPerFiveCorrect = 10;
+    public int wrongPenalty = 2;
 
     [Header("特效")]
     public GameObject correctEffect;
@@ -109,6 +114,8 @@ public class GrandpaSortGame : MonoBehaviour
     [Header("Reward Popup 第二排")]
     public Image rewardIcon2;
     public TextMeshProUGUI rewardText2;
+
+    
 
 
     private bool grandpaQuestionActive = false;
@@ -187,15 +194,22 @@ public class GrandpaSortGame : MonoBehaviour
     }
 }
 
-    public void StartGrandpaGame()
-    {
-        Time.timeScale = 0f;
+public void ShowMiniGameScreen()
+{
+    Debug.Log("【Grandpa】規則後先顯示阿公動畫，但還不開始遊戲");
 
+    Time.timeScale = 0f;
+
+    isPlaying = false;
+    canAnswer = false;
     grandpaQuestionActive = false;
     isChoosing = false;
 
     if (grandpaGamePanel != null)
+    {
         grandpaGamePanel.SetActive(true);
+        grandpaGamePanel.transform.SetAsLastSibling();
+    }
 
     if (storyPanel != null)
         storyPanel.SetActive(true);
@@ -211,30 +225,51 @@ public class GrandpaSortGame : MonoBehaviour
 
     if (rewardPopup != null)
         rewardPopup.SetActive(false);
+}
 
-    StartCoroutine(ShowStoryThenStartGame());
+  public void StartMiniGame()
+{
+    Debug.Log("【Grandpa】START 後正式開始阿公分類小遊戲");
+
+    Time.timeScale = 0f; 
+
+    grandpaQuestionActive = false;
+    isChoosing = false;
+
+    if (grandpaGamePanel != null)
+        grandpaGamePanel.SetActive(true);
+
+    if (storyPanel != null)
+        storyPanel.SetActive(false);
+
+    if (gamePanel != null)
+    {
+        gamePanel.SetActive(true);
+        gamePanel.transform.SetAsLastSibling();
     }
 
-    IEnumerator ShowStoryThenStartGame()
-    {
-        yield return new WaitForSecondsRealtime(storyShowTime);
-
-        storyPanel.SetActive(false);
-        gamePanel.SetActive(true);
+    if (resultPanel != null)
         resultPanel.SetActive(false);
 
-        timer = gameTime;
-        totalCount = 0;
-        correctCount = 0;
-        wrongCount = 0;
+    if (grandpaQuestionPanel != null)
+        grandpaQuestionPanel.SetActive(false);
 
-        isPlaying = true;
-        canAnswer = true;
+    if (rewardPopup != null)
+        rewardPopup.SetActive(false);
 
-        ShowNextItem();
-        UpdateGameUI();
-    }
+    timer = gameTime;
+    totalCount = 0;
+    correctCount = 0;
+    wrongCount = 0;
 
+    isPlaying = true;
+    canAnswer = true;
+
+    ShowNextItem();
+    UpdateGameUI();
+}
+
+   
     void ShowNextItem()
     {
         if (items == null || items.Length == 0)
@@ -306,6 +341,8 @@ public class GrandpaSortGame : MonoBehaviour
             doneCountText.text = "已作答: " + totalCount.ToString() + " 題";
     }
 
+    
+
     void EndGame()
     {
          isPlaying = false;
@@ -320,7 +357,12 @@ public class GrandpaSortGame : MonoBehaviour
     if (resultPanel != null)
         resultPanel.SetActive(true);
 
-    gameEliteReward = (correctCount / 5) * rewardPerFiveCorrect;
+    int finalScore = correctCount - (wrongCount * wrongPenalty);
+
+if (finalScore < 0)
+    finalScore = 0;
+
+gameEliteReward = (finalScore / 5) * rewardPerFiveCorrect;
 
     if (totalText != null)
         totalText.text = "答題數: " + totalCount;
@@ -328,11 +370,11 @@ public class GrandpaSortGame : MonoBehaviour
     if (correctText != null)
         correctText.text = "正確題數: " + correctCount;
 
-    if (wrongText != null)
-        wrongText.text = "錯誤題數: " + wrongCount;
+   if (wrongText != null)
+    wrongText.text = "錯誤題數: " + wrongCount + "(-" + (wrongCount * wrongPenalty).ToString() + ")";
 
-    if (eliteRewardText != null)
-        eliteRewardText.text = "獲得菁英值: +" + gameEliteReward;
+if (eliteRewardText != null)
+    eliteRewardText.text = "獲得菁英值: +" + gameEliteReward;
 
 
         
@@ -375,11 +417,13 @@ public class GrandpaSortGame : MonoBehaviour
 }
 
     public void CloseGrandpaGame()
-    {
-         grandpaQuestionActive = false;
-         isChoosing = false;
+{
+    grandpaQuestionActive = false;
+    isChoosing = false;
+    isPlaying = false;
+    canAnswer = false;
 
-       if (grandpaGamePanel != null)
+    if (grandpaGamePanel != null)
         grandpaGamePanel.SetActive(false);
 
     if (storyPanel != null)
@@ -398,13 +442,23 @@ public class GrandpaSortGame : MonoBehaviour
         rewardPopup.SetActive(false);
 
     if (rewardIcon2 != null)
-    rewardIcon2.gameObject.SetActive(false);
+        rewardIcon2.gameObject.SetActive(false);
 
     if (rewardText2 != null)
-    rewardText2.gameObject.SetActive(false);
+        rewardText2.gameObject.SetActive(false);
+
+    if (event3RuleFlow != null)
+    {
+        event3RuleFlow.CloseSpecialUIOnly();
+    }
 
     Time.timeScale = 1f;
+
+    if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+    {
+        GameManager.instance.timerSystem.ResumeTimer();
     }
+}
 
     void CheckGrandpaQuestionInput()
 {
@@ -476,7 +530,7 @@ IEnumerator ChooseEffectThenReward(bool chooseLeft)
     StartCoroutine(ApplyTotalRewardThenResume());
 }
 
-    void CheckEliteTrigger()
+   void CheckEliteTrigger()
 {
     if (!autoTriggerByElite) return;
     if (missionTriggered) return;
@@ -485,11 +539,20 @@ IEnumerator ChooseEffectThenReward(bool chooseLeft)
     if (GameManager.instance == null) return;
     if (GameManager.instance.eliteSystem == null) return;
 
-    if (GameManager.instance.eliteSystem.eliteValue >= triggerEliteValue)
+  if (GameManager.instance.eliteSystem.eliteValue >= triggerEliteValue)
+{
+    missionTriggered = true;
+
+    if (event3RuleFlow != null)
     {
-        missionTriggered = true;
-        StartGrandpaGame();
+        Debug.Log("【Grandpa】菁英值達標，呼叫 RuleFlow 規則流程");
+        event3RuleFlow.OpenRules();
     }
+    else
+    {
+        Debug.LogError("【Grandpa】event3RuleFlow 沒有拖！");
+    }
+}
 }
 
 IEnumerator ApplyTotalRewardThenResume()
@@ -501,18 +564,15 @@ IEnumerator ApplyTotalRewardThenResume()
 
     int totalEliteReward = gameEliteReward + qaEliteReward;
 
-    // 實際加數值
-    if (totalEliteReward > 0 && GameManager.instance.eliteSystem != null)
+    // 先抓「加獎勵前」的遊戲倒數時間
+    float currentGameTime = 0f;
+
+    if (GameManager.instance != null && GameManager.instance.timerSystem != null)
     {
-        GameManager.instance.eliteSystem.AddElite(totalEliteReward);
+        currentGameTime = GameManager.instance.timerSystem.currentTime;
     }
 
-    if (qaTimeReward > 0 && GameManager.instance.timerSystem != null)
-    {
-        GameManager.instance.timerSystem.AddTime(qaTimeReward);
-    }
-
-    // 先顯示 RewardPopup 外殼
+    // 顯示 RewardPopup 外殼
     if (rewardPopup != null)
     {
         rewardPopup.SetActive(true);
@@ -520,6 +580,12 @@ IEnumerator ApplyTotalRewardThenResume()
     }
 
     // 先全部隱藏，避免殘留
+    if (eliteRow != null)
+        eliteRow.SetActive(false);
+
+    if (timeRow != null)
+        timeRow.SetActive(false);
+
     if (eliteIcon != null)
         eliteIcon.gameObject.SetActive(false);
 
@@ -535,6 +601,9 @@ IEnumerator ApplyTotalRewardThenResume()
     // 顯示菁英值列
     if (totalEliteReward > 0)
     {
+        if (eliteRow != null)
+            eliteRow.SetActive(true);
+
         if (eliteIcon != null)
         {
             eliteIcon.gameObject.SetActive(true);
@@ -548,9 +617,12 @@ IEnumerator ApplyTotalRewardThenResume()
         }
     }
 
-    // 顯示時間列
+    // 顯示時間列：同一排顯示「剩餘倒數時間 + 獎勵時間」
     if (qaTimeReward > 0)
     {
+        if (timeRow != null)
+            timeRow.SetActive(true);
+
         if (timeIcon != null)
         {
             timeIcon.gameObject.SetActive(true);
@@ -560,15 +632,52 @@ IEnumerator ApplyTotalRewardThenResume()
         if (timeValueText != null)
         {
             timeValueText.gameObject.SetActive(true);
-            timeValueText.text = "+" + Mathf.RoundToInt(qaTimeReward);
+
+            int currentSeconds = Mathf.CeilToInt(currentGameTime);
+            int rewardSeconds = Mathf.CeilToInt(qaTimeReward);
+
+            // +獎勵時間用金色 #FFD50D
+            timeValueText.text = currentSeconds +
+                                 "<color=#FFD50D>+" + rewardSeconds + " 秒</color>";
         }
     }
 
-    yield return new WaitForSecondsRealtime(popupShowTime);
+   yield return new WaitForSecondsRealtime(popupShowTime);
 
-    if (rewardPopup != null)
-        rewardPopup.SetActive(false);
+// 顯示完結算卡後，才真正加菁英值
+// 顯示完結算卡後，才真正加菁英值
+if (totalEliteReward > 0 &&
+    GameManager.instance != null &&
+    GameManager.instance.eliteSystem != null)
+{
+    GameManager.instance.eliteSystem.AddElite(totalEliteReward);
+}
 
-    CloseGrandpaGame();
+// 第三關結束後，才處理主遊戲倒數
+if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+{
+    // 第三關本身花掉的時間，例如 20 秒
+    GameManager.instance.timerSystem.AddTime(-gameTime);
+
+    // QA 如果有時間獎勵，再加回去
+    if (qaTimeReward > 0)
+    {
+        GameManager.instance.timerSystem.AddTime(qaTimeReward);
+    }
+}
+
+if (rewardPopup != null)
+    rewardPopup.SetActive(false);
+
+CloseGrandpaGame();
+
+// 加完獎勵後，最後才判斷是否時間歸零
+if (GameManager.instance != null &&
+    GameManager.instance.timerSystem != null &&
+    GameManager.instance.timerSystem.currentTime <= 0f)
+{
+    Debug.Log("【Grandpa】加完獎勵後倒數仍然歸零，結束整個遊戲");
+    GameManager.instance.TimeUpCheckResult();
+}
 }
 }

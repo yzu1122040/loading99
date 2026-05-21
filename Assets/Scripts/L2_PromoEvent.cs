@@ -3,11 +3,13 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections;
 
-public class L2_PromoEvent : MonoBehaviour
+public class L2_PromoEvent : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGamePreview
 {
     [Header("UI 面板")]
     public GameObject promoGamePanel;
     public GameObject promoQuestionPanel;
+    
+    
 
     [Header("主圖")]
     public Image promoImage;
@@ -48,6 +50,8 @@ public int commandCountPerQuestion = 5; // 每題 5 個方向
 [Header("題數顯示")]
 public TextMeshProUGUI progressText;
 
+
+
 bool[] currentSequence;
 int currentQuestionIndex = 0;
 int currentIndex = 0;
@@ -69,6 +73,9 @@ public Sprite timeSprite;
 [Header("獎勵提示時間")]
 public float popupShowTime = 1.2f;
 
+[Header("特殊關卡規則流程")]
+public RuleFlow promoRuleFlow;
+
     [Header("Reward Popup 第二排")]
     public Image rewardIcon2;
     public TextMeshProUGUI rewardText2;
@@ -80,10 +87,13 @@ public float popupShowTime = 1.2f;
    
     Vector3 promoImageOriginalScale;
     Vector2 promoImageOriginalPos;
+    Color rewardText2OriginalColor;
+    bool hasSavedRewardText2Color = false;
 
     void Start()
     {
         Debug.Log("路邊宣傳事件被觸發，timeScale 設為 0");
+
         if (promoGamePanel != null)
             promoGamePanel.SetActive(false);
 
@@ -139,14 +149,24 @@ public float popupShowTime = 1.2f;
 
     if (GameManager.instance.eliteSystem.eliteValue >= triggerEliteValue)
     {
-        eventTriggered = true; // 一定要先設 true，避免重複觸發
-        StartPromoGame();
+        Debug.Log("【promo】菁英值達標，呼叫 RuleFlow 規則流程");
+
+        eventTriggered = true;
+
+        if (promoRuleFlow != null)
+        {
+            promoRuleFlow.OpenRules();
+        }
+        else
+        {
+            Debug.LogError("【promo】promoRuleFlow 沒有拖！");
+        }
     }
 }
 
-    void StartPromoGame()
+   public void StartMiniGame()
 {
-    Debug.Log("【promo】StartPromoGame 被呼叫，物件是：" + gameObject.name);
+    Debug.Log("【promo】StartMiniGame 被呼叫");
 
     Time.timeScale = 0f;
 
@@ -157,15 +177,10 @@ public float popupShowTime = 1.2f;
     currentQuestionIndex = 0;
     currentIndex = 0;
 
-    if (promoGamePanel == null)
-    {
-        Debug.LogError("Promo Game Panel 沒有拖！");
-    }
-    else
+    if (promoGamePanel != null)
     {
         promoGamePanel.SetActive(true);
-        Debug.Log("Promo Game Panel activeSelf = " + promoGamePanel.activeSelf);
-        Debug.Log("Promo Game Panel activeInHierarchy = " + promoGamePanel.activeInHierarchy);
+        promoGamePanel.transform.SetAsLastSibling();
     }
 
     if (promoQuestionPanel != null)
@@ -314,19 +329,27 @@ IEnumerator ShowOpenThenNextQuestion()
     FinishPromoGame();
 }
 
-    void FinishPromoGame()
+  void FinishPromoGame()
+{
+    if (promoRuleFlow != null)
     {
-        if (promoGamePanel != null)
-            promoGamePanel.SetActive(false);
-
-        if (promoQuestionPanel != null)
-            promoQuestionPanel.SetActive(true);
-
-        promoQuestionActive = true;
-        isChoosing = false;
-
-        ResetOptionColor();
+        promoRuleFlow.PauseSpecialTimerAndHideUI();
     }
+
+    if (promoGamePanel != null)
+        promoGamePanel.SetActive(false);
+
+    if (promoQuestionPanel != null)
+    {
+        promoQuestionPanel.SetActive(true);
+        promoQuestionPanel.transform.SetAsLastSibling();
+    }
+
+    promoQuestionActive = true;
+    isChoosing = false;
+
+    ResetOptionColor();
+}
 
     void CheckQuestionInput()
     {
@@ -368,6 +391,7 @@ IEnumerator ShowOpenThenNextQuestion()
             ChooseRight();
     }
 
+  
     public void ChooseLeft()
     {
         // A 左邊：停下來聽，菁英值 +100
@@ -379,16 +403,25 @@ IEnumerator ShowOpenThenNextQuestion()
         StartCoroutine(ShowRewardThenResume(" +100", eliteSprite));
     }
 
-    public void ChooseRight()
-    {
-        // D 右邊：禮貌拒絕，時間 +30
-        if (GameManager.instance.timerSystem != null)
-        {
-            GameManager.instance.timerSystem.AddTime(30f);
-        }
+public void ChooseRight()
+{
+    Debug.Log("【promo】ChooseRight 被呼叫：準備顯示剩餘時間 + 獎勵時間");
 
-        StartCoroutine(ShowRewardThenResume(" +60", timeSprite));
+    float rewardTime = 60f;
+    float currentGameTime = 0f;
+
+    if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+    {
+        currentGameTime = GameManager.instance.timerSystem.currentTime;
+        Debug.Log("【promo】目前遊戲剩餘時間 = " + currentGameTime);
     }
+    else
+    {
+        Debug.LogError("【promo】GameManager 或 timerSystem 沒抓到");
+    }
+
+    StartCoroutine(ShowTimeRewardThenResume(currentGameTime, rewardTime));
+}
 
    void CloseQuestionPanel()
 {
@@ -491,50 +524,190 @@ IEnumerator NextRandomQuestion()
     SetupCommandArrows();
 }
 
+
 IEnumerator ShowRewardThenResume(string rewardMessage, Sprite icon)
 {
-  // 先讓題目不見
+    Debug.Log("【promo】ShowRewardThenResume：一般獎勵顯示");
+
     promoQuestionActive = false;
 
     if (promoQuestionPanel != null)
         promoQuestionPanel.SetActive(false);
 
-    // 重點：其他關只顯示第一排，所以第二排一開始就關掉
+    // 一般獎勵只顯示第一排
     if (rewardIcon2 != null)
+    {
+        rewardIcon2.enabled = true;
         rewardIcon2.gameObject.SetActive(false);
+    }
 
     if (rewardText2 != null)
         rewardText2.gameObject.SetActive(false);
 
-    // 跳出獎勵提示
     if (rewardPopup != null)
     {
         rewardPopup.SetActive(true);
         rewardPopup.transform.SetAsLastSibling();
     }
 
-    if (rewardText != null)
-        rewardText.text = rewardMessage;
-
     if (rewardIcon != null)
+    {
+        rewardIcon.gameObject.SetActive(true);
+        rewardIcon.enabled = true;
         rewardIcon.sprite = icon;
+    }
+
+    if (rewardText != null)
+    {
+        rewardText.gameObject.SetActive(true);
+        rewardText.text = rewardMessage;
+    }
 
     yield return new WaitForSecondsRealtime(popupShowTime);
 
     if (rewardPopup != null)
-        rewardPopup.SetActive(false);
+    rewardPopup.SetActive(false);
 
-    // 保險：關閉時再關一次第二排
-    if (rewardIcon2 != null)
-        rewardIcon2.gameObject.SetActive(false);
-
-    if (rewardText2 != null)
-        rewardText2.gameObject.SetActive(false);
-
+if (promoRuleFlow != null)
+{
+    promoRuleFlow.FinishSpecialFlow();
+}
+else
+{
     Time.timeScale = 1f;
 
-    isChoosing = false;
+    if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+        GameManager.instance.timerSystem.ResumeTimer();
 }
+
+isChoosing = false;
+eventFinished = true;
+}
+
+IEnumerator ShowTimeRewardThenResume(float currentGameTime, float rewardTime)
+{
+
+   
+    promoQuestionActive = false;
+
+    if (promoQuestionPanel != null)
+        promoQuestionPanel.SetActive(false);
+
+    if (rewardPopup != null)
+    {
+        rewardPopup.SetActive(true);
+        rewardPopup.transform.SetAsLastSibling();
+    }
+
+    // 第一排：改成顯示「時間圖片 + 目前剩餘遊戲時間」
+    if (rewardIcon != null)
+    {
+        rewardIcon.gameObject.SetActive(true);
+        rewardIcon.enabled = true;
+        rewardIcon.sprite = timeSprite;
+    }
+
+    if (rewardText != null)
+    {
+        rewardText.gameObject.SetActive(true);
+        rewardText.text =  Mathf.CeilToInt(currentGameTime) .ToString();
+    }
+
+    // 第二排：不顯示圖片，只顯示「+獎勵時間」
+    if (rewardIcon2 != null)
+    {
+        rewardIcon2.gameObject.SetActive(true);
+        rewardIcon2.enabled = false;
+    }
+
+    if (rewardText2 != null)
+    {
+    // 先記住原本顏色
+    if (!hasSavedRewardText2Color)
+    {
+        rewardText2OriginalColor = rewardText2.color;
+        hasSavedRewardText2Color = true;
+    }
+
+    rewardText2.gameObject.SetActive(true);
+    rewardText2.text = "+ " + Mathf.CeilToInt(rewardTime).ToString();
+
+    // 額外獎勵數值變金色 #FFD50D
+    rewardText2.color = new Color32(255, 202, 0, 255);
+    }
+
+    yield return new WaitForSecondsRealtime(popupShowTime);
+
+    if (rewardPopup != null)
+    rewardPopup.SetActive(false);
+
+if (promoRuleFlow != null)
+{
+    promoRuleFlow.AddSpecialTime(rewardTime);
+    promoRuleFlow.FinishSpecialFlow();
+}
+else
+{
+    if (GameManager.instance != null && GameManager.instance.timerSystem != null)
+    {
+        GameManager.instance.timerSystem.AddTime(rewardTime);
+        GameManager.instance.timerSystem.ResumeTimer();
+    }
+
+    Time.timeScale = 1f;
+}
+
+if (rewardIcon2 != null)
+    rewardIcon2.enabled = true;
+
+if (rewardText2 != null)
+    rewardText2.gameObject.SetActive(false);
+
+isChoosing = false;
+eventFinished = true;
+}
+
+public void ShowMiniGameScreen()
+{
+    Debug.Log("【promo】先顯示路邊宣傳小遊戲畫面，但還不開始");
+
+    Time.timeScale = 0f;
+
+    // START 前先不要讓玩家操作
+    promoGameActive = false;
+    promoQuestionActive = false;
+    isChoosing = false;
+
+    currentQuestionIndex = 0;
+    currentIndex = 0;
+
+    if (promoGamePanel != null)
+    {
+        promoGamePanel.SetActive(true);
+        promoGamePanel.transform.SetAsLastSibling();
+    }
+
+    if (promoQuestionPanel != null)
+        promoQuestionPanel.SetActive(false);
+
+    if (successText != null)
+        successText.SetActive(false);
+
+    if (promoImage != null)
+    {
+        promoImage.sprite = blockSprite;
+        promoImage.rectTransform.localScale = promoImageOriginalScale;
+        promoImage.rectTransform.anchoredPosition = promoImageOriginalPos;
+    }
+
+    GenerateRandomSequence();
+    SetupCommandArrows();
+}
+
+
+
+
+
 
 
 }
