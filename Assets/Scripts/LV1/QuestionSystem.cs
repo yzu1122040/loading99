@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Video;
 
 public class QuestionSystem : MonoBehaviour
 {
@@ -9,10 +10,10 @@ public class QuestionSystem : MonoBehaviour
     public GameObject questionPanel4;
     public GameObject questionPanel5;
 
-    [Header("情境1通知播完後的選項 Panel")]
-    public GameObject questionPanel1Choice;
+    [Header("情境2播完後的選項 Panel")]
+    public GameObject questionPanel2Choice;
 
-    [Header("情境3影片播完後的選項 Panel")]
+    [Header("情境3播完後的選項 Panel")]
     public GameObject questionPanel3Choice;
 
     [Header("背景音樂")]
@@ -59,17 +60,57 @@ public class QuestionSystem : MonoBehaviour
             questionPanel5.SetActive(true);
 
         isQuestionOpen = true;
+    }
 
-        Debug.Log("開啟第 " + currentQuestionIndex + " 題");
+    public void OpenQuestion2ChoicePanel()
+    {
+        StopVideosInside(questionPanel2);
+
+        if (questionPanel2 != null)
+            questionPanel2.SetActive(false);
+
+        if (questionPanel3 != null)
+            questionPanel3.SetActive(false);
+
+        if (questionPanel2Choice != null)
+        {
+            questionPanel2Choice.SetActive(true);
+            questionPanel2Choice.transform.SetAsLastSibling();
+        }
+
+        if (questionPanel3Choice != null)
+            questionPanel3Choice.SetActive(false);
+
+        Time.timeScale = 0f;
+        isQuestionOpen = true;
+    }
+
+    public void OpenQuestion3ChoicePanel()
+    {
+        StopVideosInside(questionPanel3);
+
+        if (questionPanel2 != null)
+            questionPanel2.SetActive(false);
+
+        if (questionPanel3 != null)
+            questionPanel3.SetActive(false);
+
+        if (questionPanel2Choice != null)
+            questionPanel2Choice.SetActive(false);
+
+        if (questionPanel3Choice != null)
+        {
+            questionPanel3Choice.SetActive(true);
+            questionPanel3Choice.transform.SetAsLastSibling();
+        }
+
+        Time.timeScale = 0f;
+        isQuestionOpen = true;
     }
 
     public void OpenQuestion1ChoicePanel()
     {
-        if (questionPanel1 != null)
-            questionPanel1.SetActive(false);
-
-        if (questionPanel1Choice != null)
-            questionPanel1Choice.SetActive(true);
+        OpenQuestion2ChoicePanel();
     }
 
     public void CloseQuestion()
@@ -98,6 +139,19 @@ public class QuestionSystem : MonoBehaviour
         }
     }
 
+    void StopVideosInside(GameObject panel)
+    {
+        if (panel == null) return;
+
+        VideoPlayer[] videos = panel.GetComponentsInChildren<VideoPlayer>(true);
+
+        foreach (VideoPlayer vp in videos)
+        {
+            if (vp != null)
+                vp.Stop();
+        }
+    }
+
     void DecideFamily()
     {
         GameManager gm = GameManager.instance;
@@ -122,13 +176,19 @@ public class QuestionSystem : MonoBehaviour
 
     void CloseAllPanels()
     {
+        StopVideosInside(questionPanel1);
+        StopVideosInside(questionPanel2);
+        StopVideosInside(questionPanel3);
+        StopVideosInside(questionPanel4);
+        StopVideosInside(questionPanel5);
+
         if (questionPanel1 != null) questionPanel1.SetActive(false);
         if (questionPanel2 != null) questionPanel2.SetActive(false);
         if (questionPanel3 != null) questionPanel3.SetActive(false);
         if (questionPanel4 != null) questionPanel4.SetActive(false);
         if (questionPanel5 != null) questionPanel5.SetActive(false);
 
-        if (questionPanel1Choice != null) questionPanel1Choice.SetActive(false);
+        if (questionPanel2Choice != null) questionPanel2Choice.SetActive(false);
         if (questionPanel3Choice != null) questionPanel3Choice.SetActive(false);
     }
 }

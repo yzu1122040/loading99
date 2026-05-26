@@ -6,16 +6,33 @@ public class StartIntroSystem : MonoBehaviour
     [Header("開場 Panel")]
     public GameObject introPanel;
 
-    [Header("影片播放器")]
+    [Header("開場影片播放器")]
     public VideoPlayer introVideo;
 
     [Header("開始按鈕")]
     public GameObject startButton;
 
+    [Header("規則影片 Panel")]
+    public GameObject ruleVideoPanel;
+
+    [Header("規則影片播放器")]
+    public VideoPlayer ruleVideo;
+
+    [Header("規則圖片 Panel")]
+    public GameObject ruleImagePanel;
+
+    [Header("下一步按鈕")]
+    public GameObject nextButton;
+
     [Header("背景音樂")]
     public AudioSource backgroundMusic;
 
-    private bool introPlaying = true;
+    [Header("正式遊戲物件")]
+    public GameObject player;
+    public GameObject starSpawner;
+    public GameObject questionSystem;
+
+    private bool introLock = true;
 
     void Awake()
     {
@@ -24,66 +41,140 @@ public class StartIntroSystem : MonoBehaviour
 
     void Start()
     {
-        Debug.Log("StartIntroSystem 有跑");
-        introPlaying = true;
+        introLock = true;
         Time.timeScale = 0f;
 
-        // 顯示開場 Panel
         if (introPanel != null)
-        {
             introPanel.SetActive(true);
-            introPanel.transform.SetAsLastSibling();
-        }
 
-        // Start 按鈕一開始就顯示
         if (startButton != null)
             startButton.SetActive(true);
 
-        // 背景音樂先停
+        if (ruleVideoPanel != null)
+            ruleVideoPanel.SetActive(false);
+
+        if (ruleImagePanel != null)
+            ruleImagePanel.SetActive(false);
+
+        if (nextButton != null)
+            nextButton.SetActive(false);
+
+        if (player != null)
+            player.SetActive(false);
+
+        if (starSpawner != null)
+            starSpawner.SetActive(false);
+
+        if (questionSystem != null)
+            questionSystem.SetActive(false);
+
         if (backgroundMusic != null)
             backgroundMusic.Pause();
 
-        // 播影片
         if (introVideo != null)
         {
-            introVideo.Stop();
             introVideo.time = 0;
             introVideo.Play();
+        }
+
+        if (ruleVideo != null)
+        {
+            ruleVideo.Stop();
+            ruleVideo.loopPointReached -= OnRuleVideoFinished;
+            ruleVideo.loopPointReached += OnRuleVideoFinished;
         }
     }
 
     void Update()
     {
-        // 開場期間強制暫停遊戲，但影片用 Unscaled Game Time 所以可以播
-        if (introPlaying)
-        {
+        if (introLock)
             Time.timeScale = 0f;
-        }
     }
 
     public void StartGame()
     {
-        introPlaying = false;
+        PlayRuleVideo();
+    }
 
-        // 停止影片
+    public void PlayRuleVideo()
+    {
         if (introVideo != null)
-        {
             introVideo.Stop();
-        }
 
-        // 關閉整個開場畫面
         if (introPanel != null)
-        {
             introPanel.SetActive(false);
-        }
 
-        // 恢復遊戲
+        if (startButton != null)
+            startButton.SetActive(false);
+
+        if (ruleImagePanel != null)
+            ruleImagePanel.SetActive(false);
+
+        if (nextButton != null)
+            nextButton.SetActive(false);
+
+        if (ruleVideoPanel != null)
+            ruleVideoPanel.SetActive(true);
+
+        if (ruleVideo != null)
+        {
+            ruleVideo.time = 0;
+            ruleVideo.Play();
+        }
+        else
+        {
+            ShowRuleImage();
+        }
+    }
+
+    void OnRuleVideoFinished(VideoPlayer vp)
+    {
+        ShowRuleImage();
+    }
+
+    public void ShowRuleImage()
+    {
+        if (ruleVideo != null)
+            ruleVideo.Stop();
+
+        if (ruleVideoPanel != null)
+            ruleVideoPanel.SetActive(false);
+
+        if (ruleImagePanel != null)
+            ruleImagePanel.SetActive(true);
+
+        if (nextButton != null)
+            nextButton.SetActive(true);
+    }
+
+    public void StartRealGame()
+    {
+        introLock = false;
+
+        if (introPanel != null)
+            introPanel.SetActive(false);
+
+        if (ruleVideoPanel != null)
+            ruleVideoPanel.SetActive(false);
+
+        if (ruleImagePanel != null)
+            ruleImagePanel.SetActive(false);
+
+        if (nextButton != null)
+            nextButton.SetActive(false);
+
+        if (player != null)
+            player.SetActive(true);
+
+        if (starSpawner != null)
+            starSpawner.SetActive(true);
+
+        if (questionSystem != null)
+            questionSystem.SetActive(true);
+
         Time.timeScale = 1f;
 
-        // 播背景音樂
         if (backgroundMusic != null)
-        {
             backgroundMusic.Play();
-        }
     }
 }

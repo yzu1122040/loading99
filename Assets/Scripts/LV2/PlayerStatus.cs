@@ -10,14 +10,7 @@ public class PlayerStatus : MonoBehaviour
     public float invincibleTime = 3f;
     public float blinkInterval = 0.15f;
 
-    [Header("玩家本體")]
-    public SpriteRenderer playerSprite;
-    public Animator playerAnimator;
-
-    [Header("圖片大小")]
-    public Transform playerVisual;
-    public Vector3 normalScale = new Vector3(0.25f, 0.25f, 0.69f);
-    public Vector3 stunScale = new Vector3(0.35f, 0.35f, 0.69f);
+   
 
     public bool isStunned = false;
     public bool isInvincible = false;
@@ -31,28 +24,7 @@ public class PlayerStatus : MonoBehaviour
         stopItemMove = false;
         itemMoveSpeedMultiplier = 1f;
         mudCount = 0;
-        
-        if (playerSprite == null)
-        {
-            playerSprite = GetComponentInChildren<SpriteRenderer>();
-        }
 
-        if (playerAnimator == null)
-        {
-            playerAnimator = GetComponentInChildren<Animator>();
-        }
-
-        if (playerVisual == null && playerSprite != null)
-        {
-            playerVisual = playerSprite.transform;
-        }
-
-        if (playerVisual != null)
-        {
-            normalScale = playerVisual.localScale;
-        }
-
-        stopItemMove = false;
         SetAlpha(1f);
     }
 
@@ -63,66 +35,55 @@ public class PlayerStatus : MonoBehaviour
         StartCoroutine(HitRoutine());
     }
 
-    IEnumerator HitRoutine()
+  IEnumerator HitRoutine()
+{
+    isStunned = true;
+    isInvincible = true;
+    stopItemMove = true;
+
+    if (PlayerVisual.instance != null)
     {
-        // 第一段：暈眩
-        isStunned = true;
-        isInvincible = true;
-        stopItemMove = true;
+        PlayerVisual.instance.ShowStun();
 
-        // 切成暈眩動畫
-        if (playerAnimator != null)
-        {
-            playerAnimator.SetBool("isStunned", true);
-        }
+        Transform visual = PlayerVisual.instance.GetCurrentVisualTransform();
+       
+    }
 
-        // 暈眩圖放大
-        if (playerVisual != null)
-        {
-            playerVisual.localScale = stunScale;
-        }
+    yield return new WaitForSeconds(stunTime);
 
-        yield return new WaitForSeconds(stunTime);
+    if (PlayerVisual.instance != null)
+    {
+        PlayerVisual.instance.ShowNormal();
 
-        // 切回奔跑動畫
-        if (playerAnimator != null)
-        {
-            playerAnimator.SetBool("isStunned", false);
-        }
+        Transform visual = PlayerVisual.instance.GetCurrentVisualTransform();
+        
+    }
 
-        // 大小恢復
-        if (playerVisual != null)
-        {
-            playerVisual.localScale = normalScale;
-        }
+    isStunned = false;
+    stopItemMove = false;
 
-        isStunned = false;
-        stopItemMove = false;
+    float timer = 0f;
 
-        // 第二段：閃爍無敵
-        float timer = 0f;
-
-        while (timer < invincibleTime)
-        {
-            SetAlpha(0.25f);
-            yield return new WaitForSeconds(blinkInterval);
-
-            SetAlpha(1f);
-            yield return new WaitForSeconds(blinkInterval);
-
-            timer += blinkInterval * 2f;
-        }
+    while (timer < invincibleTime)
+    {
+        SetAlpha(0.25f);
+        yield return new WaitForSeconds(blinkInterval);
 
         SetAlpha(1f);
-        isInvincible = false;
+        yield return new WaitForSeconds(blinkInterval);
+
+        timer += blinkInterval * 2f;
     }
 
-    void SetAlpha(float alpha)
+    SetAlpha(1f);
+    isInvincible = false;
+}
+
+ void SetAlpha(float alpha)
+{
+    if (PlayerVisual.instance != null)
     {
-        if (playerSprite == null) return;
-
-        Color c = playerSprite.color;
-        c.a = alpha;
-        playerSprite.color = c;
+        PlayerVisual.instance.SetAlpha(alpha);
     }
+}
 }

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using UnityEngine.Video;
 
 public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGamePreview
 {
@@ -70,6 +71,7 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     private int gameEliteReward = 0;   // 分類遊戲結算得到的菁英值
     private int qaEliteReward = 0;     // QA 選項得到的菁英值
     private float qaTimeReward = 0f;   // QA 選項得到的時間
+    Coroutine storyCoroutine;
 
     [Header("自動觸發設定")]
     public bool autoTriggerByElite = true;
@@ -93,6 +95,11 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
 
     [Header("Reward Popup")]
 
+    [Header("分類題滑出效果")]
+public SituationChoiceAnim sortChoiceAnim;
+
+private bool answerEffectRunning = false;
+
     public GameObject eliteRow;
     public Image eliteIcon;
     public TextMeshProUGUI eliteValueText;
@@ -114,6 +121,23 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     [Header("Reward Popup 第二排")]
     public Image rewardIcon2;
     public TextMeshProUGUI rewardText2;
+
+    [Header("分類題音效")]
+    public AudioClip correctSound;
+    public AudioClip wrongSound;
+    public float sortSoundVolume = 1f;
+
+    [Header("Start Ready Go UI")]
+public GameObject startReadyGroup;   // 整組 Start 圖片 + ReadyGo 文字
+public TMP_Text readyGoText;         // READY / GO 文字
+
+[Header("Ready Go 時間")]
+public float readyTime = 1f;
+public float goTime = 0.8f;
+
+[Header("Story Video")]
+public VideoPlayer storyVideoPlayer;
+public bool waitStoryVideoEnd = true;
 
     
 
@@ -140,6 +164,9 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
 
     if (rewardPopup != null)
     rewardPopup.SetActive(false);
+
+    if (startReadyGroup != null)
+    startReadyGroup.SetActive(false);
 
     if (eliteRow != null)
         eliteRow.SetActive(false);
@@ -181,29 +208,59 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
 
     UpdateGameUI();
 
-    if (!canAnswer) return;
+    if (answerEffectRunning) return;
 
-    if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+{
+    StartCoroutine(AnswerWithEffect(ItemType.BagItem, true));
+}
+
+if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+{
+    StartCoroutine(AnswerWithEffect(ItemType.Fruit, false));
+}
+}
+
+IEnumerator AnswerWithEffect(ItemType answerType, bool chooseLeft)
+{
+    if (!canAnswer) yield break;
+    if (answerEffectRunning) yield break;
+
+    answerEffectRunning = true;
+    canAnswer = false;
+
+    bool isCorrect = currentItem != null && answerType == currentItem.type;
+
+    if (sortChoiceAnim != null)
     {
-        Answer(ItemType.BagItem);
+        if (chooseLeft)
+            yield return StartCoroutine(sortChoiceAnim.PlayLeftAndWait());
+        else
+            yield return StartCoroutine(sortChoiceAnim.PlayRightAndWait());
     }
 
-    if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+    // 動畫播完後，暫時打開 canAnswer，讓 Answer() 可以執行
+    canAnswer = true;
+    Answer(answerType);
+
+    if (isCorrect)
     {
-        Answer(ItemType.Fruit);
+        if (sortChoiceAnim != null)
+            sortChoiceAnim.ResetEffect();
+
+        answerEffectRunning = false;
     }
+
+    // 答錯的話，WrongAnswerDelay() 會處理：
+    // ShowNextItem()
+    // ResetEffect()
+    // canAnswer = true
+    // answerEffectRunning = false
 }
 
 public void ShowMiniGameScreen()
 {
-    Debug.Log("【Grandpa】規則後先顯示阿公動畫，但還不開始遊戲");
-
-    Time.timeScale = 0f;
-
-    isPlaying = false;
-    canAnswer = false;
-    grandpaQuestionActive = false;
-    isChoosing = false;
+    Debug.Log("【Grandpa】顯示 Story 畫面");
 
     if (grandpaGamePanel != null)
     {
@@ -212,7 +269,10 @@ public void ShowMiniGameScreen()
     }
 
     if (storyPanel != null)
+    {
         storyPanel.SetActive(true);
+        storyPanel.transform.SetAsLastSibling();
+    }
 
     if (gamePanel != null)
         gamePanel.SetActive(false);
@@ -225,11 +285,24 @@ public void ShowMiniGameScreen()
 
     if (rewardPopup != null)
         rewardPopup.SetActive(false);
-}
 
+    if (startReadyGroup != null)
+        startReadyGroup.SetActive(false);
+
+    isPlaying = false;
+    canAnswer = false;
+
+    if (storyCoroutine != null)
+        StopCoroutine(storyCoroutine);
+
+    storyCoroutine = StartCoroutine(ShowStoryThenReadyGoThenStart());
+}
   public void StartMiniGame()
 {
     Debug.Log("【Grandpa】START 後正式開始阿公分類小遊戲");
+     if (startReadyGroup != null)
+        startReadyGroup.SetActive(false);
+
 
     Time.timeScale = 0f; 
 
@@ -266,7 +339,71 @@ public void ShowMiniGameScreen()
     canAnswer = true;
 
     ShowNextItem();
-    UpdateGameUI();
+
+if (sortChoiceAnim != null)
+    sortChoiceAnim.ResetEffect();
+
+UpdateGameUI();
+}
+
+IEnumerator ShowStoryThenReadyGoThenStart()
+{
+    // 如果有影片，就從頭播放
+    if (storyVideoPlayer != null)
+    {
+        storyVideoPlayer.Stop();
+        storyVideoPlayer.time = 0;
+        storyVideoPlayer.Play();
+    }
+
+    // 等影片播完，或改用 storyShowTime
+    if (waitStoryVideoEnd && storyVideoPlayer != null)
+    {
+        while (!storyVideoPlayer.isPrepared)
+            yield return null;
+
+        while (storyVideoPlayer.isPlaying)
+            yield return null;
+    }
+    else
+    {
+        yield return new WaitForSecondsRealtime(storyShowTime);
+    }
+
+    // 關 story
+    if (storyPanel != null)
+        storyPanel.SetActive(false);
+
+    // 打開遊戲畫面，但還不能玩
+    if (gamePanel != null)
+    {
+        gamePanel.SetActive(true);
+        gamePanel.transform.SetAsLastSibling();
+    }
+
+    isPlaying = false;
+    canAnswer = false;
+
+    if (startReadyGroup != null)
+    {
+        startReadyGroup.SetActive(true);
+        startReadyGroup.transform.SetAsLastSibling();
+    }
+
+    if (readyGoText != null)
+        readyGoText.text = "READY";
+
+    yield return new WaitForSecondsRealtime(readyTime);
+
+    if (readyGoText != null)
+        readyGoText.text = "GO";
+
+    yield return new WaitForSecondsRealtime(goTime);
+
+    if (startReadyGroup != null)
+        startReadyGroup.SetActive(false);
+
+    StartMiniGame();
 }
 
    
@@ -298,39 +435,66 @@ public void ShowMiniGameScreen()
         totalCount++;
 
         if (answerType == currentItem.type)
-        {
-            correctCount++;
+{
+    correctCount++;
 
-            if (correctEffect != null)
-                correctEffect.SetActive(true);
+    PlaySortSound(correctSound);
 
-            ShowNextItem();
-        }
-        else
-        {
-            wrongCount++;
+    if (correctEffect != null)
+        correctEffect.SetActive(true);
 
-            if (wrongEffect != null)
-                wrongEffect.SetActive(true);
+    ShowNextItem();
+}
+else
+{
+    wrongCount++;
 
-            StartCoroutine(WrongAnswerDelay());
-        }
+    PlaySortSound(wrongSound);
+
+    if (wrongEffect != null)
+        wrongEffect.SetActive(true);
+
+    StartCoroutine(WrongAnswerDelay());
+}
 
         UpdateGameUI();
     }
 
-    IEnumerator WrongAnswerDelay()
+    void PlaySortSound(AudioClip clip)
+{
+    if (clip == null) return;
+
+    if (Camera.main != null)
     {
-        canAnswer = false;
-
-        yield return new WaitForSecondsRealtime(wrongDelay);
-
-        if (wrongEffect != null)
-            wrongEffect.SetActive(false);
-
-        ShowNextItem();
-        canAnswer = true;
+        AudioSource.PlayClipAtPoint(
+            clip,
+            Camera.main.transform.position,
+            sortSoundVolume
+        );
     }
+    else
+    {
+        Debug.LogWarning("【GrandpaSortGame】找不到 Camera.main，音效無法播放");
+    }
+}
+
+    IEnumerator WrongAnswerDelay()
+{
+    canAnswer = false;
+
+    yield return new WaitForSecondsRealtime(wrongDelay);
+
+    if (wrongEffect != null)
+        wrongEffect.SetActive(false);
+
+    ShowNextItem();
+
+    if (sortChoiceAnim != null)
+        sortChoiceAnim.ResetEffect();
+
+    canAnswer = true;
+    answerEffectRunning = false;
+}
 
     void UpdateGameUI()
     {

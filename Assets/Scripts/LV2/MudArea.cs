@@ -3,47 +3,78 @@ using UnityEngine;
 public class MudArea : MonoBehaviour
 {
     [Header("泥土路速度倍率")]
-    public float mudSpeedMultiplier = 0.25f;
+    public float mudSpeedMultiplier = 0.6f;
+
+    bool hasPlayedSound = false;
+
+    void OnEnable()
+    {
+        if (Level2ObstacleTimingManager.instance != null)
+        {
+            Level2ObstacleTimingManager.instance.BlockOtherObstacles();
+        }
+    }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
+        Debug.Log("碰到泥土 Trigger：" + other.name);
 
         PlayerStatus status = other.GetComponent<PlayerStatus>();
+
         if (status == null)
         {
             status = other.GetComponentInParent<PlayerStatus>();
         }
 
-        // 菁英家庭技能期間：不受泥土路影響
+        if (status == null)
+        {
+            Debug.Log("碰到泥土，但不是玩家");
+            return;
+        }
+
         if (FamilySkillManager.ignoreObstacle)
         {
             Debug.Log("菁英家庭技能中：無視泥土路減速");
             return;
         }
 
-        // 如果玩家正在無敵閃爍，就不受泥土影響
-        if (status != null && status.isInvincible)
+        if (status.isInvincible)
         {
+            Debug.Log("玩家無敵中：不受泥土影響");
             return;
         }
 
         PlayerStatus.mudCount++;
-
         PlayerStatus.itemMoveSpeedMultiplier = mudSpeedMultiplier;
 
-        Debug.Log("進入泥土路，ItemMove 變慢");
+        if (!hasPlayedSound)
+        {
+            hasPlayedSound = true;
+
+            if (GameSoundManager.instance != null)
+                GameSoundManager.instance.PlayMudSound();
+        }
+
+        if (Level2ObstacleTimingManager.instance != null)
+        {
+            Level2ObstacleTimingManager.instance.BlockOtherObstacles();
+        }
+
+        Debug.Log("進入泥土路，速度倍率變成：" + PlayerStatus.itemMoveSpeedMultiplier);
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (!other.CompareTag("Player")) return;
+        PlayerStatus status = other.GetComponent<PlayerStatus>();
 
-        // 菁英技能期間沒有加 mudCount，所以離開時也不要扣
-        if (FamilySkillManager.ignoreObstacle)
+        if (status == null)
         {
-            return;
+            status = other.GetComponentInParent<PlayerStatus>();
         }
+
+        if (status == null) return;
+
+        if (FamilySkillManager.ignoreObstacle) return;
 
         PlayerStatus.mudCount--;
 
@@ -52,7 +83,9 @@ public class MudArea : MonoBehaviour
             PlayerStatus.mudCount = 0;
             PlayerStatus.itemMoveSpeedMultiplier = 1f;
 
-            Debug.Log("離開泥土路，ItemMove 恢復");
+            Debug.Log("離開泥土路，速度恢復：" + PlayerStatus.itemMoveSpeedMultiplier);
         }
+
+        hasPlayedSound = false;
     }
 }

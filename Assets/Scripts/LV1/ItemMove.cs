@@ -7,19 +7,22 @@ public class ItemMove : MonoBehaviour
 
     void Update()
     {
-        if (GameManager2.instance == null) return;
-        if (GameManager2.instance.gameEnded) return;
+        if (GameManager.instance == null) return;
+        if (GameManager.instance.gameEnded) return;
 
-        // 暈眩 / 小遊戲 / 暫停時，道具停止
-        if (PlayerStatus.stopItemMove) return;
-
-        float speed = GameManager2.instance.globalMoveSpeed;
-
-        // 泥巴變慢倍率
-        speed *= PlayerStatus.itemMoveSpeedMultiplier;
+        float speed = GameManager.instance.globalMoveSpeed;
 
         transform.Translate(Vector3.back * speed * Time.deltaTime);
 
-       
+        if (transform.position.z < destroyZ)
+        {
+            if (isChanceQ)
+            {
+                GameManager.instance.questionChanceOnField = false;
+                GameManager.instance.lastChanceQEndTime = Time.time;
+            }
+
+            Destroy(gameObject);
+        }
     }
 }

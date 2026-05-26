@@ -87,24 +87,38 @@ public float eliteFarZ = 50f;
         }
 
 
-        // 正式隨機版
-        int familyType = 3;
+      int familyType = 1; // 預設菁英家庭
 
-        if (familyType == 1)
-        {
-            Debug.Log("目前家庭：菁英家庭，發動技能：加速衝刺 + 無視障礙");
-            StartCoroutine(EliteFamilySkill());
-        }
-        else if (familyType == 2)
-        {
-            Debug.Log("目前家庭：有錢家庭，發動技能：吸星大法");
-            StartCoroutine(RichFamilySkill());
-        }
-        else if (familyType == 3)
-        {
-            Debug.Log("目前家庭：有愛家庭，發動技能：菁英值爆滿 + 障礙物消失");
-            StartCoroutine(LoveFamilySkill());
-        }
+if (GameManager.instance != null)
+{
+    familyType = GameManager.instance.finalFamilyType;
+    Debug.Log("從 GameManager 抓到家庭類型：" + familyType);
+}
+else
+{
+    Debug.LogWarning("抓不到 GameManager，使用預設家庭類型 1");
+}
+
+if (familyType == 1)
+{
+    Debug.Log("目前家庭：菁英家庭，發動技能：加速衝刺 + 無視障礙");
+    StartCoroutine(EliteFamilySkill());
+}
+else if (familyType == 2)
+{
+    Debug.Log("目前家庭：有錢家庭，發動技能：吸星大法");
+    StartCoroutine(RichFamilySkill());
+}
+else if (familyType == 3)
+{
+    Debug.Log("目前家庭：有愛家庭，發動技能：菁英值爆滿 + 障礙物消失");
+    StartCoroutine(LoveFamilySkill());
+}
+else
+{
+    Debug.LogWarning("家庭類型錯誤：" + familyType + "，預設發動菁英家庭技能");
+    StartCoroutine(EliteFamilySkill());
+}
     }
 
     IEnumerator EliteFamilySkill()

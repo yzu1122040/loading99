@@ -16,7 +16,7 @@ public class TimerSystem2 : MonoBehaviour
 
     [Header("加時間跳動效果")]
 public RectTransform timeUI;
-public float bounceScale = 1.25f;
+public float bounceScale = 2.5f;
 public float bounceTime = 1f;
 
 Vector3 originalTimeScale;

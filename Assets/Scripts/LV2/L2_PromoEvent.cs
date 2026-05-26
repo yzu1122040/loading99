@@ -45,7 +45,7 @@ public class L2_PromoEvent : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGamePr
 
     [Header("指令題目設定")]
 public int totalQuestionCount = 4;     // 總共 4 題
-public int commandCountPerQuestion = 5; // 每題 5 個方向
+public int commandCountPerQuestion = 6; // 每題 6 個方向
 
 [Header("題數顯示")]
 public TextMeshProUGUI progressText;

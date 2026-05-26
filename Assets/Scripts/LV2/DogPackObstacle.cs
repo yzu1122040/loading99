@@ -3,7 +3,7 @@ using UnityEngine;
 public class DogPackObstacle : MonoBehaviour
 {
     [Header("撞到野狗扣菁英值")]
-    public int elitePenalty = 10;
+    public int elitePenalty = 20;
 
     [Header("音效")]
     public AudioClip hitSound;

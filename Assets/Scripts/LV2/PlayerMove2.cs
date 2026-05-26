@@ -15,21 +15,30 @@ public class PlayerMove2 : MonoBehaviour
         status = GetComponent<PlayerStatus>();
     }
 
-    void Update()
+   void Update()
+{
+    // 只有暈眩 2 秒不能左右動
+    if (status != null && status.isStunned)
     {
-        // 只有暈眩 2 秒不能左右動
-        if (status != null && status.isStunned)
-        {
-            return;
-        }
-
-        float h = Input.GetAxis("Horizontal");
-
-        transform.Translate(Vector3.right * h * moveSpeed * Time.deltaTime);
-
-        // 限制玩家不要超出左右範圍
-        Vector3 pos = transform.position;
-        pos.x = Mathf.Clamp(pos.x, minX, maxX);
-        transform.position = pos;
+        return;
     }
+
+    float h = Input.GetAxis("Horizontal");
+
+    // 基礎左右速度
+    float currentMoveSpeed = moveSpeed;
+
+    // 菁英家庭技能：玩家左右移動也加速
+    if (FamilySkillManager.eliteSprintActive)
+    {
+        currentMoveSpeed *= FamilySkillManager.eliteSpeedMultiplier;
+    }
+
+    transform.Translate(Vector3.right * h * currentMoveSpeed * Time.deltaTime);
+
+    // 限制玩家不要超出左右範圍
+    Vector3 pos = transform.position;
+    pos.x = Mathf.Clamp(pos.x, minX, maxX);
+    transform.position = pos;
+}
 }

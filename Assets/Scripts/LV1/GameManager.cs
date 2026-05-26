@@ -34,6 +34,7 @@ public class GameManager : MonoBehaviour
     public string finalName;
     public string finalGender;
     public string finalFamily;
+    public int finalFamilyType;
 
     void Awake()
     {
@@ -49,7 +50,7 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
-        ResetGameData();
+       ResetGameData();
     }
 
     public void ResetGameData()
@@ -105,4 +106,31 @@ public class GameManager : MonoBehaviour
 
         Debug.Log("遊戲恢復");
     }
+
+    public void SetFinalFamily(string family)
+{
+    finalFamily = family;
+
+    if (family == "嚴格菁英家庭")
+    {
+        finalFamilyType = 1;
+    }
+    else if (family == "豪門世家")
+    {
+        finalFamilyType = 2;
+    }
+    else if (family == "愛的普通家庭")
+    {
+        finalFamilyType = 3;
+    }
+    else
+    {
+        Debug.LogWarning("未知家庭：" + family + "，預設為菁英家庭");
+        finalFamilyType = 1;
+    }
+
+    Debug.Log("最終家庭：" + finalFamily + "，家庭類型數字：" + finalFamilyType);
+}
+
+    
 }

@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 8964149996453042699}
   - component: {fileID: 4239467511110318365}
   - component: {fileID: 1791944500133376597}
-  - component: {fileID: 5584587131005692436}
   - component: {fileID: 3088168032114694114}
   - component: {fileID: 5710559228918894393}
+  - component: {fileID: -6548165076144563734}
   m_Layer: 0
   m_Name: "\u83C1\u82F1\u503C"
   m_TagString: Item
@@ -87,19 +87,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5584587131005692436
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1615370811146406512}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 882d0cddd98ee7d43932ec09b79c06de, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  destroyZ: -10
 --- !u!136 &3088168032114694114
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -137,10 +124,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   itemType: 1
   timeValue: 1
-  eliteValue: 10
+  eliteValue: 5
   obstacleElitePenalty: 10
+  starHitEffectPrefab: {fileID: 7457666333664524113, guid: 75109830cadd39d4e9a7050acc238353, type: 3}
+  effectDestroyTime: 2
   eatSound: {fileID: 8300000, guid: b3ce3c6d6330cc24180aa43224ef453e, type: 3}
   hitSound: {fileID: 0}
+--- !u!114 &-6548165076144563734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615370811146406512}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e496ea1d09da5bd4dad33e013ed4eaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  destroyZ: -10
 --- !u!1 &2354585095422455707
 GameObject:
   m_ObjectHideFlags: 0

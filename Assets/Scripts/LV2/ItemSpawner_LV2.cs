@@ -1,10 +1,9 @@
 using UnityEngine;
-using System.Collections.Generic;
 
 public class ItemSpawner_Level2 : MonoBehaviour
 {
-    public GameObject timePrefab;   // 時間道具
-    public GameObject elitePrefab;  // 菁英值道具
+    public GameObject timePrefab;
+    public GameObject elitePrefab;
 
     [Header("是否由這條跑道負責自動開任務卡")]
     public bool canOpenQuestion = false;
@@ -27,7 +26,6 @@ public class ItemSpawner_Level2 : MonoBehaviour
         if (FamilySkillManager.itemSpawnPaused) return;
         if (GameManager2.instance == null) return;
         if (GameManager2.instance.gameEnded) return;
-
 
         timer += Time.deltaTime;
 
@@ -54,14 +52,7 @@ public class ItemSpawner_Level2 : MonoBehaviour
         {
             bool spawned = false;
 
-            float chance = Random.value;
-
-            if (emptyTimer >= maxEmptyTime)
-            {
-                SpawnRandomItem();
-                spawned = true;
-            }
-            else if (chance < 0.8f)
+            if (emptyTimer >= maxEmptyTime || Random.value < 0.8f)
             {
                 SpawnRandomItem();
                 spawned = true;
@@ -77,88 +68,68 @@ public class ItemSpawner_Level2 : MonoBehaviour
         }
     }
 
-   void SpawnRandomItem()
-{
-    int count = Random.Range(2, 6); // 一串最多 2~5 格
-    float spacing = 3f;
-
-    float emptyChance = 0.3f; // 30% 空格
-    float timeChance = 0.2f;  // 20% 機率這串會有時間道具
-
-    bool spawnTime = Random.value < timeChance;
-
-    // 情況一：時間道具單獨出現
-    if (spawnTime && Random.value < 0.5f)
+    void SpawnRandomItem()
     {
-        Vector3 pos = transform.position;
-        Instantiate(timePrefab, pos, Quaternion.identity);
-        return;
-    }
+        int count = Random.Range(2, 6);
+        float spacing = 3f;
 
-    // 情況二：一串菁英值，時間道具只能在最後
-    bool hasEliteSpawned = false;
+        float emptyChance = 0.3f;
+        float timeChance = 0.2f;
 
-    for (int i = 0; i < count; i++)
-    {
-        GameObject itemToSpawn = null;
+        bool spawnTime = Random.value < timeChance;
 
-        // 最後一格，如果這串有時間道具，就生時間
-        if (spawnTime && i == count - 1)
+        if (spawnTime && Random.value < 0.5f)
         {
-            itemToSpawn = timePrefab;
+            SpawnOne(timePrefab, transform.position);
+            return;
         }
-        else
+
+        bool hasEliteSpawned = false;
+
+        for (int i = 0; i < count; i++)
         {
-            // 中間可以有空格
-            if (Random.value < emptyChance)
+            GameObject itemToSpawn = null;
+
+            if (spawnTime && i == count - 1)
             {
-                continue;
+                itemToSpawn = timePrefab;
+            }
+            else
+            {
+                if (Random.value < emptyChance)
+                    continue;
+
+                itemToSpawn = elitePrefab;
+                hasEliteSpawned = true;
             }
 
-            itemToSpawn = elitePrefab;
-            hasEliteSpawned = true;
+            if (itemToSpawn == null) continue;
+
+            Vector3 pos = transform.position;
+            pos.z += i * spacing;
+
+            SpawnOne(itemToSpawn, pos);
         }
 
-        if (itemToSpawn == null) continue;
+        if (!spawnTime && !hasEliteSpawned)
+        {
+            SpawnOne(elitePrefab, transform.position);
+        }
 
-        Vector3 pos = transform.position;
-        pos.z += i * spacing;
-
-        Instantiate(itemToSpawn, pos, Quaternion.identity);
+        if (spawnTime && !hasEliteSpawned)
+        {
+            SpawnOne(elitePrefab, transform.position);
+        }
     }
 
-    // 如果這串沒有時間，也剛好全部空掉，就強制生一個菁英值
-    if (!spawnTime && !hasEliteSpawned)
+    void SpawnOne(GameObject prefab, Vector3 pos)
     {
-        Vector3 pos = transform.position;
-        Instantiate(elitePrefab, pos, Quaternion.identity);
-    }
+        if (prefab == null) return;
 
-    // 如果有時間在最後，但前面都空掉，強制在第一格補一個菁英值
-    // 這樣時間才真的像是在「隊伍最後」
-    if (spawnTime && !hasEliteSpawned)
-    {
-        Vector3 pos = transform.position;
-        Instantiate(elitePrefab, pos, Quaternion.identity);
-    }
-}
+        GameObject item = Instantiate(prefab, pos, Quaternion.identity);
+        item.tag = "Item";
 
-    
-
-    int GetRandomItemType()
-{
-    // 0 = 時間
-    // 1 = 菁英值
-    return Random.value < 0.8f ? 1 : 0;
-}
-
-    GameObject GetItemPrefab(int type)
-    {
-        if (type == 0)
-            return timePrefab;
-        else
-            return elitePrefab;
-            
+        Debug.Log("生成道具：" + item.name + " 位置：" + pos);
     }
 
     bool HasItemOnField()
@@ -180,5 +151,4 @@ public class ItemSpawner_Level2 : MonoBehaviour
 
         Destroy(temp, emptySound.length);
     }
-
 }

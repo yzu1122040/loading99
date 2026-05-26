@@ -38,13 +38,13 @@ public class ResultCardSystem : MonoBehaviour
     public TextMeshProUGUI loveGenderText;
     public TextMeshProUGUI loveFamilyText;
 
+    [Header("第二關規則說明")]
+    public Level2RuleGuide level2RuleGuide;
+    public float waitBeforeRuleGuide = 2f;
+
     [Header("音效")]
     public AudioSource audioSource;
-
-    [Header("卡片出現音效")]
     public AudioClip cardAppearSound;
-
-    [Header("翻卡音效")]
     public AudioClip flipSound;
 
     [Header("卡片停留時間")]
@@ -62,31 +62,11 @@ public class ResultCardSystem : MonoBehaviour
 
     string[] names =
     {
-        "牛頓一下",
-        "特斯拉風",
-        "達文西瓜",
-        "霍金不語",
-        "居禮不累",
-        "哥白尼想",
-        "馬克思考",
-        "達爾沒文",
-        "蘇格拉底薪",
-        "柏拉沒有圖",
-        "亞里很多德",
-        "孟德沒爾",
-        "法拉第五天",
-        "歐本海沒默",
-        "牛頓頓",
-        "特斯不拉",
-        "居禮夫人",
-        "霍金有夢",
-        "圖靈不了",
-        "哥白你說",
-        "達文不西",
-        "愛迪生氣",
-        "愛因沒斯坦",
-        "法拉不第",
-        "亞里士多夢"
+        "牛頓一下", "特斯拉風", "達文西瓜", "霍金不語", "居禮不累",
+        "哥白尼想", "馬克思考", "達爾沒文", "蘇格拉底薪", "柏拉沒有圖",
+        "亞里很多德", "孟德沒爾", "法拉第五天", "歐本海沒默", "牛頓頓",
+        "特斯不拉", "居禮夫人", "霍金有夢", "圖靈不了", "哥白你說",
+        "達文不西", "愛迪生氣", "愛因沒斯坦", "法拉不第", "亞里士多夢"
     };
 
     string[] genders = { "男", "女" };
@@ -95,6 +75,9 @@ public class ResultCardSystem : MonoBehaviour
     {
         if (resultCardPanel != null)
             resultCardPanel.SetActive(false);
+
+        if (level2RuleGuide != null)
+            level2RuleGuide.gameObject.SetActive(false);
 
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
@@ -136,7 +119,6 @@ public class ResultCardSystem : MonoBehaviour
         if (card != null)
             card.localScale = Vector3.one;
 
-        // 卡片一出現立刻播音效
         if (audioSource != null && cardAppearSound != null)
             audioSource.PlayOneShot(cardAppearSound);
 
@@ -151,18 +133,21 @@ public class ResultCardSystem : MonoBehaviour
     IEnumerator EnableFlipAfterDelay()
     {
         yield return new WaitForSecondsRealtime(waitBeforeFlip);
-
         canFlip = true;
     }
 
     void GenerateResultAndShowCard()
     {
         GameManager gm = GameManager.instance;
-
         if (gm == null) return;
 
         gm.finalName = names[Random.Range(0, names.Length)];
         gm.finalGender = genders[Random.Range(0, genders.Length)];
+
+         if (PlayerVisual.instance != null)
+{
+    PlayerVisual.instance.ShowNormal();
+}
 
         if (gm.moneyPoint >= gm.elitePoint && gm.moneyPoint >= gm.lovePoint)
         {
@@ -172,16 +157,10 @@ public class ResultCardSystem : MonoBehaviour
                 moneyCard.SetActive(true);
 
             card = moneyCard.GetComponent<RectTransform>();
-
             currentImageSide = moneyImageSide;
             currentDataSide = moneyDataSide;
 
-            SetCardText(
-                moneyNameText,
-                moneyGenderText,
-                moneyFamilyText,
-                gm
-            );
+            SetCardText(moneyNameText, moneyGenderText, moneyFamilyText, gm);
         }
         else if (gm.elitePoint >= gm.moneyPoint && gm.elitePoint >= gm.lovePoint)
         {
@@ -191,16 +170,10 @@ public class ResultCardSystem : MonoBehaviour
                 eliteCard.SetActive(true);
 
             card = eliteCard.GetComponent<RectTransform>();
-
             currentImageSide = eliteImageSide;
             currentDataSide = eliteDataSide;
 
-            SetCardText(
-                eliteNameText,
-                eliteGenderText,
-                eliteFamilyText,
-                gm
-            );
+            SetCardText(eliteNameText, eliteGenderText, eliteFamilyText, gm);
         }
         else
         {
@@ -210,34 +183,18 @@ public class ResultCardSystem : MonoBehaviour
                 loveCard.SetActive(true);
 
             card = loveCard.GetComponent<RectTransform>();
-
             currentImageSide = loveImageSide;
             currentDataSide = loveDataSide;
 
-            SetCardText(
-                loveNameText,
-                loveGenderText,
-                loveFamilyText,
-                gm
-            );
+            SetCardText(loveNameText, loveGenderText, loveFamilyText, gm);
         }
     }
 
-    void SetCardText(
-        TextMeshProUGUI name,
-        TextMeshProUGUI gender,
-        TextMeshProUGUI family,
-        GameManager gm
-    )
+    void SetCardText(TextMeshProUGUI name, TextMeshProUGUI gender, TextMeshProUGUI family, GameManager gm)
     {
-        if (name != null)
-            name.text = gm.finalName;
-
-        if (gender != null)
-            gender.text = gm.finalGender;
-
-        if (family != null)
-            family.text = gm.finalFamily;
+        if (name != null) name.text = gm.finalName;
+        if (gender != null) gender.text = gm.finalGender;
+        if (family != null) family.text = gm.finalFamily;
     }
 
     IEnumerator FlipCard()
@@ -245,7 +202,6 @@ public class ResultCardSystem : MonoBehaviour
         if (card == null)
             yield break;
 
-        // 翻卡音效提前播放
         if (audioSource != null && flipSound != null)
             audioSource.PlayOneShot(flipSound);
 
@@ -254,19 +210,14 @@ public class ResultCardSystem : MonoBehaviour
 
         float t = 0f;
 
-        // 縮成一條線
         while (t < 0.25f)
         {
             t += Time.unscaledDeltaTime;
-
             float x = Mathf.Lerp(1f, 0f, t / 0.25f);
-
             card.localScale = new Vector3(x, 1f, 1f);
-
             yield return null;
         }
 
-        // 換面
         if (currentImageSide != null)
             currentImageSide.SetActive(false);
 
@@ -275,18 +226,25 @@ public class ResultCardSystem : MonoBehaviour
 
         t = 0f;
 
-        // 翻開
         while (t < 0.25f)
         {
             t += Time.unscaledDeltaTime;
-
             float x = Mathf.Lerp(0f, 1f, t / 0.25f);
-
             card.localScale = new Vector3(x, 1f, 1f);
-
             yield return null;
         }
 
         card.localScale = Vector3.one;
+
+        yield return new WaitForSecondsRealtime(waitBeforeRuleGuide);
+
+        if (resultCardPanel != null)
+            resultCardPanel.SetActive(false);
+
+        if (level2RuleGuide != null)
+        {
+            level2RuleGuide.gameObject.SetActive(true);
+            level2RuleGuide.OpenRules();
+        }
     }
 }

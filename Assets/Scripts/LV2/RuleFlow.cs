@@ -82,12 +82,16 @@ public GameObject gamePanelToShowBeforeStart;
 [Header("GO 後縮放效果")]
 public float startPanelPopTime = 0.25f;
 public float startPanelPopScale = 1.25f;
+
+[Header("特殊：小遊戲自己處理 Story / Ready / Go / Start")]
+public bool miniGameHandlesStartFlow = false;
     
 
     bool autoPlaying = false;
 
     int currentPage = 0;
     bool isTransitioning = false;
+    
 
     void Start()
     {
@@ -288,14 +292,21 @@ IEnumerator ShowStartNoticeThenStartMiniGame()
     ISpecialMiniGamePreview preview = miniGameBehaviour as ISpecialMiniGamePreview;
 
     if (preview != null)
-    {
-        preview.ShowMiniGameScreen();
-    }
-    else
-    {
-        Debug.LogWarning("miniGameBehaviour 沒有實作 ISpecialMiniGamePreview");
-    }
+{
+    preview.ShowMiniGameScreen();
+}
+else
+{
+    Debug.LogWarning("miniGameBehaviour 沒有實作 ISpecialMiniGamePreview");
+}
 
+if (miniGameHandlesStartFlow)
+{
+    Debug.Log("【RuleFlow】這關由小遊戲自己處理 Story / Ready / Go / Start");
+
+    isTransitioning = false;
+    yield break;
+}
     // 如果這關有預覽動畫，先等動畫
     if (playPreviewBeforeStart)
     {

@@ -95,7 +95,7 @@ GameObject:
   - component: {fileID: 4096772086073791286}
   - component: {fileID: 8786704178185824611}
   - component: {fileID: 3970588357112010716}
-  - component: {fileID: 29335828887402097}
+  - component: {fileID: -1546098654657640289}
   m_Layer: 0
   m_Name: "\u65BD\u5DE5\u5340"
   m_TagString: Obstacle
@@ -154,7 +154,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d31e5bae6a8d8249a1eea0ea81351de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &29335828887402097
+  constructionSound: {fileID: 8300000, guid: ad497f95d04cbb046a123933562844ff, type: 3}
+  constructionSoundDuration: 0.3
+  stunSound: {fileID: 8300000, guid: a51bed1767165c848a054a22d40fe166, type: 3}
+  stunSoundDuration: 1.5
+  destroyDelay: 0.1
+--- !u!114 &-1546098654657640289
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -163,7 +168,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 7792413042848794800}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 882d0cddd98ee7d43932ec09b79c06de, type: 3}
+  m_Script: {fileID: 11500000, guid: e496ea1d09da5bd4dad33e013ed4eaa1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   destroyZ: -10

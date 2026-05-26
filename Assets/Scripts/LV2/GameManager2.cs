@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 
 public class GameManager2 : MonoBehaviour
 {
@@ -11,27 +10,31 @@ public class GameManager2 : MonoBehaviour
     public TimerSystem2 timerSystem;
     public QuestionSystem2 questionSystem;
 
-
     [Header("遊戲控制")]
-    public float globalMoveSpeed = 20f;
+    public float globalMoveSpeed = 9f;
     public bool gameEnded = false;
 
-
-  
     void Awake()
     {
+        Time.timeScale = 1f;
+
         if (instance == null)
             instance = this;
         else
             Destroy(gameObject);
     }
 
-  
-
+    void Start()
+    {
+        Time.timeScale = 1f;
+        gameEnded = false;
+    }
 
     public void TimeUpCheckResult()
     {
         if (gameEnded) return;
+
+        FinalResult();
     }
 
     public void FinalResult()
@@ -42,12 +45,11 @@ public class GameManager2 : MonoBehaviour
 
         if (timerSystem != null)
             timerSystem.StopTimer();
-        Debug.Log("【GameManager2】把 timeScale 設成 0");
-        Time.timeScale = 0f;
 
+        Time.timeScale = 0f;
     }
 
-       public void FailGame()
+    public void FailGame()
     {
         if (gameEnded) return;
 
@@ -55,12 +57,13 @@ public class GameManager2 : MonoBehaviour
 
         if (timerSystem != null)
             timerSystem.StopTimer();
-        Debug.Log("【GameManager2】把 timeScale 設成 0");
-        Time.timeScale = 0f;
 
-        
+        Time.timeScale = 0f;
     }
 
-
-
+    public void ResumeGame()
+    {
+        gameEnded = false;
+        Time.timeScale = 1f;
+    }
 }

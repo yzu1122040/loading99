@@ -95,7 +95,7 @@ GameObject:
   - component: {fileID: 2724603232923516073}
   - component: {fileID: 6794244410424427216}
   - component: {fileID: 6989085146791388011}
-  - component: {fileID: 5277007750841083874}
+  - component: {fileID: 7901819488970451089}
   m_Layer: 0
   m_Name: "\u6CE5\u571F\u8DEF"
   m_TagString: Obstacle
@@ -155,7 +155,7 @@ CapsuleCollider:
   m_Height: 1
   m_Direction: 1
   m_Center: {x: 25, y: 0, z: -20}
---- !u!114 &5277007750841083874
+--- !u!114 &7901819488970451089
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -164,7 +164,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8266375990209633534}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 882d0cddd98ee7d43932ec09b79c06de, type: 3}
+  m_Script: {fileID: 11500000, guid: e496ea1d09da5bd4dad33e013ed4eaa1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   destroyZ: -10
