@@ -144,6 +144,7 @@ public bool waitStoryVideoEnd = true;
 
     private bool grandpaQuestionActive = false;
     private bool isChoosing = false;
+    private int currentQAIndex = 0; // 0 = 左邊，1 = 右邊
 
     void Start()
     {
@@ -183,7 +184,7 @@ public bool waitStoryVideoEnd = true;
 
    
 
-   void Update()
+  void Update()
 {
     CheckEliteTrigger();
 
@@ -210,13 +211,15 @@ public bool waitStoryVideoEnd = true;
 
     if (answerEffectRunning) return;
 
-if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) || InputSimulator.leftDown)
 {
+    InputSimulator.leftDown = false;
     StartCoroutine(AnswerWithEffect(ItemType.BagItem, true));
 }
 
-if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) || InputSimulator.rightDown)
 {
+    InputSimulator.rightDown = false;
     StartCoroutine(AnswerWithEffect(ItemType.Fruit, false));
 }
 }
@@ -578,6 +581,13 @@ if (eliteRewardText != null)
     // 重點：進入最後 QA 狀態
     grandpaQuestionActive = true;
     isChoosing = false;
+
+    currentQAIndex = 0;
+UpdateQASelection();
+
+InputSimulator.leftDown = false;
+InputSimulator.rightDown = false;
+InputSimulator.blockUntilRelease = true;
 }
 
     public void CloseGrandpaGame()
@@ -626,17 +636,50 @@ if (eliteRewardText != null)
 
     void CheckGrandpaQuestionInput()
 {
-        if (isChoosing) return;
+    if (isChoosing) return;
 
-    if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+    if (InputSimulator.blockUntilRelease)
     {
-        ChooseLeft();
+        if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
+            InputSimulator.blockUntilRelease = false;
+        else
+            return;
     }
-    else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+
+    // A：切換選項
+    if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) || InputSimulator.leftDown)
     {
-        ChooseRight();
+        InputSimulator.leftDown = false;
+
+        currentQAIndex++;
+
+        if (currentQAIndex > 1)
+            currentQAIndex = 0;
+
+        UpdateQASelection();
+    }
+
+    // D：確認選項
+    if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) || InputSimulator.rightDown)
+    {
+        InputSimulator.rightDown = false;
+
+        if (currentQAIndex == 0)
+            ChooseLeft();
+        else
+            ChooseRight();
     }
 }
+
+void UpdateQASelection()
+{
+    if (leftOptionImage != null)
+        leftOptionImage.color = (currentQAIndex == 0) ? selectedOptionColor : normalOptionColor;
+
+    if (rightOptionImage != null)
+        rightOptionImage.color = (currentQAIndex == 1) ? selectedOptionColor : normalOptionColor;
+}
+
 
     public void ChooseLeft()
 {

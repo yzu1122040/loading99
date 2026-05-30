@@ -161,17 +161,22 @@ if (startText != null)
 
     if (currentPage < manualStartPageIndex) return;
 
-    if (Input.GetKeyDown(KeyCode.A))
+    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
 {
+    InputSimulator.leftDown = false;
+
     PlayArrowEffect(leftHint, ref leftArrowCoroutine);
     PrevPage();
 }
 
-if (Input.GetKeyDown(KeyCode.D))
+if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
 {
+    InputSimulator.rightDown = false;
+
     PlayArrowEffect(rightHint, ref rightArrowCoroutine);
     NextPage();
 }
+
 }
 
     public void OpenRules()

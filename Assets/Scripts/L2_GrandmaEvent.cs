@@ -86,6 +86,8 @@ bool isChoosing = false;
     Coroutine resetPressCoroutine;
     bool finishingGrandmaGame = false;
 
+    int currentQAIndex = 0; // 0 = 左邊，1 = 右邊
+
 
     void Start()
     {
@@ -276,8 +278,8 @@ if (resetPressCoroutine != null)
     if (finishingGrandmaGame) return;
     if (currentSmileCount >= needSmileCount) return;
 
-    bool pressA = Input.GetKey(KeyCode.A);
-    bool pressD = Input.GetKey(KeyCode.D);
+    bool pressA = Input.GetKey(KeyCode.A) || InputSimulator.leftPressed;
+    bool pressD = Input.GetKey(KeyCode.D) || InputSimulator.rightPressed;
 
     if (pressA && pressD)
     {
@@ -301,6 +303,7 @@ if (resetPressCoroutine != null)
             resetPressCoroutine = StartCoroutine(ResetPressDelay());
         }
     }
+
 }
 
     bool IsPointerInRedZone()
@@ -392,6 +395,10 @@ IEnumerator ChangePlayerFaceToSmile()
     grandmaQuestionActive = true;
     isChoosing = false;
 
+    InputSimulator.leftDown = false;
+    InputSimulator.rightDown = false;
+    InputSimulator.blockUntilRelease = true;
+
     // 小遊戲成功時：
     // 停止內部倒數，並隱藏左上角小遊戲計時器
     if (grandmaRuleFlow != null)
@@ -407,6 +414,9 @@ IEnumerator ChangePlayerFaceToSmile()
         grandmaQuestionPanel.SetActive(true);
         grandmaQuestionPanel.transform.SetAsLastSibling();
     }
+
+    currentQAIndex = 0;
+    UpdateQASelection();
 
     ResetOptionColor();
 }
@@ -609,15 +619,49 @@ void CheckQuestionInput()
 {
     if (isChoosing) return;
 
-    if (Input.GetKeyDown(KeyCode.A))
+    if (InputSimulator.blockUntilRelease)
     {
-        StartCoroutine(ChooseWithEffect(true));
+        if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
+            InputSimulator.blockUntilRelease = false;
+        else
+            return;
     }
-    else if (Input.GetKeyDown(KeyCode.D))
+
+    // A：切換選項
+    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
     {
-        StartCoroutine(ChooseWithEffect(false));
+        InputSimulator.leftDown = false;
+
+        currentQAIndex++;
+
+        if (currentQAIndex > 1)
+            currentQAIndex = 0;
+
+        UpdateQASelection();
+        PlaySelectSound();
+    }
+
+    // D：確認選項
+    if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
+    {
+        InputSimulator.rightDown = false;
+
+        if (currentQAIndex == 0)
+            StartCoroutine(ChooseWithEffect(true));
+        else
+            StartCoroutine(ChooseWithEffect(false));
     }
 }
+
+void UpdateQASelection()
+{
+    if (leftOptionImage != null)
+        leftOptionImage.color = (currentQAIndex == 0) ? selectedColor : normalColor;
+
+    if (rightOptionImage != null)
+        rightOptionImage.color = (currentQAIndex == 1) ? selectedColor : normalColor;
+}
+
 
 IEnumerator ChooseWithEffect(bool chooseLeft)
 {

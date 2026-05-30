@@ -14,10 +14,15 @@ public class PlayerMove : MonoBehaviour
 
         float move = 0f;
 
-        if (Input.GetKey(KeyCode.A))
+        if (Input.GetKey(KeyCode.A) || InputSimulator.leftPressed)
+        {
             move = -1f;
-        else if (Input.GetKey(KeyCode.D))
+        }
+        else if (Input.GetKey(KeyCode.D) || InputSimulator.rightPressed)
+        {
             move = 1f;
+        }
+
 
         Vector3 pos = transform.position;
         pos.x += move * moveSpeed * Time.deltaTime;

@@ -89,6 +89,7 @@ public RuleFlow promoRuleFlow;
     Vector2 promoImageOriginalPos;
     Color rewardText2OriginalColor;
     bool hasSavedRewardText2Color = false;
+    int currentQAIndex = 0; // 0 = 左邊，1 = 右邊
 
     void Start()
     {
@@ -209,17 +210,20 @@ public RuleFlow promoRuleFlow;
 }
 
 
-    void CheckCommandInput()
+     void CheckCommandInput()
+{
+    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
     {
-        if (Input.GetKeyDown(KeyCode.A))
-        {
-            CheckOneCommand(true);
-        }
-        else if (Input.GetKeyDown(KeyCode.D))
-        {
-            CheckOneCommand(false);
-        }
+        InputSimulator.leftDown = false;
+        CheckOneCommand(true);
     }
+    else if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
+    {
+        InputSimulator.rightDown = false;
+        CheckOneCommand(false);
+    }
+}
+
 
     void CheckOneCommand(bool inputLeft)
 {
@@ -349,21 +353,53 @@ IEnumerator ShowOpenThenNextQuestion()
     isChoosing = false;
 
     ResetOptionColor();
+
+    currentQAIndex = 0;
+    UpdateQASelection();
+
+    InputSimulator.leftDown = false;
+    InputSimulator.rightDown = false;
+    InputSimulator.blockUntilRelease = true;
 }
 
     void CheckQuestionInput()
-    {
-        if (isChoosing) return;
+{
+    if (isChoosing) return;
 
-        if (Input.GetKeyDown(KeyCode.A))
-        {
-            StartCoroutine(ChooseWithColor(true));
-        }
-        else if (Input.GetKeyDown(KeyCode.D))
-        {
-            StartCoroutine(ChooseWithColor(false));
-        }
+    if (InputSimulator.blockUntilRelease)
+    {
+        if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
+            InputSimulator.blockUntilRelease = false;
+        else
+            return;
     }
+
+    // A：切換選項
+    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
+    {
+        InputSimulator.leftDown = false;
+
+        currentQAIndex++;
+
+        if (currentQAIndex > 1)
+            currentQAIndex = 0;
+
+        UpdateQASelection();
+        PlaySoundForSeconds(selectSound, 0.2f);
+    }
+
+    // D：確認選項
+    if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
+    {
+        InputSimulator.rightDown = false;
+
+        if (currentQAIndex == 0)
+            StartCoroutine(ChooseWithColor(true));
+        else
+            StartCoroutine(ChooseWithColor(false));
+    }
+}
+
 
     IEnumerator ChooseWithColor(bool chooseLeft)
     {
@@ -390,6 +426,15 @@ IEnumerator ShowOpenThenNextQuestion()
         else
             ChooseRight();
     }
+
+    void UpdateQASelection()
+{
+    if (leftOptionImage != null)
+        leftOptionImage.color = (currentQAIndex == 0) ? optionSelectedColor : optionNormalColor;
+
+    if (rightOptionImage != null)
+        rightOptionImage.color = (currentQAIndex == 1) ? optionSelectedColor : optionNormalColor;
+}
 
   
     public void ChooseLeft()

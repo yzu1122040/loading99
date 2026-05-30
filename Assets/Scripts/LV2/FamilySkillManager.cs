@@ -64,11 +64,15 @@ public class FamilySkillManager : MonoBehaviour
 
         if (!stressSystem.IsFullStress()) return;
 
-        if (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D))
+        bool pressA = Input.GetKey(KeyCode.A) || InputSimulator.leftPressed;
+        bool pressD = Input.GetKey(KeyCode.D) || InputSimulator.rightPressed;
+
+        if (pressA && pressD)
         {
             Debug.Log("壓力達標，A + D 發動家庭技能");
             UseSkill();
         }
+
     }
 
     void UseSkill()

@@ -15,30 +15,40 @@ public class PlayerMove2 : MonoBehaviour
         status = GetComponent<PlayerStatus>();
     }
 
-   void Update()
-{
-    // 只有暈眩 2 秒不能左右動
-    if (status != null && status.isStunned)
+    void Update()
     {
-        return;
+        if (status != null && status.isStunned)
+        {
+            return;
+        }
+
+        float h = Input.GetAxis("Horizontal");
+
+        // Arduino 左右按鈕
+        if (InputSimulator.leftPressed)
+        {
+            h = -1f;
+        }
+        else if (InputSimulator.rightPressed)
+        {
+            h = 1f;
+        }
+
+        //  Debug.Log("h = " + h + 
+        //   " left=" + InputSimulator.leftPressed + 
+        //   " right=" + InputSimulator.rightPressed);
+
+        float currentMoveSpeed = moveSpeed;
+
+        if (FamilySkillManager.eliteSprintActive)
+        {
+            currentMoveSpeed *= FamilySkillManager.eliteSpeedMultiplier;
+        }
+
+        transform.Translate(Vector3.right * h * currentMoveSpeed * Time.deltaTime);
+
+        Vector3 pos = transform.position;
+        pos.x = Mathf.Clamp(pos.x, minX, maxX);
+        transform.position = pos;
     }
-
-    float h = Input.GetAxis("Horizontal");
-
-    // 基礎左右速度
-    float currentMoveSpeed = moveSpeed;
-
-    // 菁英家庭技能：玩家左右移動也加速
-    if (FamilySkillManager.eliteSprintActive)
-    {
-        currentMoveSpeed *= FamilySkillManager.eliteSpeedMultiplier;
-    }
-
-    transform.Translate(Vector3.right * h * currentMoveSpeed * Time.deltaTime);
-
-    // 限制玩家不要超出左右範圍
-    Vector3 pos = transform.position;
-    pos.x = Mathf.Clamp(pos.x, minX, maxX);
-    transform.position = pos;
-}
 }

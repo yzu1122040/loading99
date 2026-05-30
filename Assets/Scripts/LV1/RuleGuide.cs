@@ -55,6 +55,10 @@ public class Level2RuleGuide : MonoBehaviour
     {
         currentIndex = 0;
         finished = false;
+
+        InputSimulator.leftDown = false;
+        InputSimulator.rightDown = false;
+        InputSimulator.blockUntilRelease = true;
         ShowPage();
 
         if (!canPlayRuleMusic)
@@ -82,11 +86,29 @@ public class Level2RuleGuide : MonoBehaviour
     {
         if (finished) return;
 
-        if (Input.GetKeyDown(KeyCode.A))
-            PreviousPage();
+         if (InputSimulator.blockUntilRelease)
+    {
+        if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
+        {
+            InputSimulator.blockUntilRelease = false;
+        }
+        else
+        {
+            return;
+        }
+    }
 
-        if (Input.GetKeyDown(KeyCode.D))
+       if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
+        {
+            InputSimulator.leftDown = false;
+            PreviousPage();
+        }
+
+        if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
+        {
+            InputSimulator.rightDown = false;
             NextPage();
+        }
     }
 
     void PlayButtonSound()

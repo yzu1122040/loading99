@@ -107,11 +107,16 @@ public class ResultCardSystem : MonoBehaviour
     {
         if (!canFlip || flipped) return;
 
-        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
-        {
-            flipped = true;
-            StartCoroutine(FlipCard());
-        }
+        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D) ||
+    InputSimulator.leftDown || InputSimulator.rightDown)
+{
+    InputSimulator.leftDown = false;
+    InputSimulator.rightDown = false;
+
+    flipped = true;
+    StartCoroutine(FlipCard());
+}
+
     }
 
     public void ShowResultCard()

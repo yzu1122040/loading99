@@ -28,6 +28,7 @@ public class ChoiceSelector : MonoBehaviour
     private AudioSource audioSource;
     private int currentIndex = 0;
     private bool hasConfirmed = false;
+    
 
     void Awake()
     {
@@ -40,44 +41,65 @@ public class ChoiceSelector : MonoBehaviour
     }
 
     void OnEnable()
-    {
-        currentIndex = 0;
-        hasConfirmed = false;
-        UpdateSelection();
-    }
+{
+    currentIndex = 0;
+    hasConfirmed = false;
+
+    InputSimulator.leftDown = false;
+    InputSimulator.rightDown = false;
+    InputSimulator.blockUntilRelease = true;
+
+    UpdateSelection();
+}
 
     void Update()
+{
+    if (hasConfirmed) return;
+    if (choices == null || choices.Length == 0) return;
+
+    if (InputSimulator.blockUntilRelease)
     {
-        if (hasConfirmed) return;
-        if (choices == null || choices.Length == 0) return;
-
-        // A：切換選項
-        if (Input.GetKeyDown(KeyCode.A))
+        if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
         {
-            currentIndex++;
-
-            if (currentIndex >= choices.Length)
-                currentIndex = 0;
-
-            UpdateSelection();
-
-            if (moveSound != null)
-                audioSource.PlayOneShot(moveSound);
+            InputSimulator.blockUntilRelease = false;
         }
-
-        // D：確認選項
-        if (Input.GetKeyDown(KeyCode.D))
+        else
         {
-            hasConfirmed = true;
-
-            AddFamilyPoint();
-
-            if (confirmSound != null)
-                audioSource.PlayOneShot(confirmSound);
-
-            StartCoroutine(ConfirmAfterSound());
+            return;
         }
     }
+
+    // A：切換選項
+    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
+    {
+        InputSimulator.leftDown = false;
+
+        currentIndex++;
+
+        if (currentIndex >= choices.Length)
+            currentIndex = 0;
+
+        UpdateSelection();
+
+        if (moveSound != null)
+            audioSource.PlayOneShot(moveSound);
+    }
+
+    // D：確認選項
+    if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
+    {
+        InputSimulator.rightDown = false;
+
+        hasConfirmed = true;
+
+        AddFamilyPoint();
+
+        if (confirmSound != null)
+            audioSource.PlayOneShot(confirmSound);
+
+        StartCoroutine(ConfirmAfterSound());
+    }
+}
 
     void AddFamilyPoint()
     {

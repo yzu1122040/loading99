@@ -4488,7 +4488,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &368705195
 RectTransform:
   m_ObjectHideFlags: 0
@@ -8309,7 +8309,7 @@ MonoBehaviour:
   - itemName: "\u860B\u679C"
     itemSprite: {fileID: 21300000, guid: 8ad23115cd83ec94a8a9766159d3fdac, type: 3}
     type: 1
-  gameTime: 2000
+  gameTime: 20
   storyShowTime: 6
   wrongDelay: 0.4
   rewardPerFiveCorrect: 10
@@ -8317,7 +8317,7 @@ MonoBehaviour:
   correctEffect: {fileID: 0}
   wrongEffect: {fileID: 0}
   autoTriggerByElite: 1
-  triggerEliteValue: 1500
+  triggerEliteValue: 500
   rewardPopup: {fileID: 1808626524}
   rewardIcon: {fileID: 1257647218}
   rewardText: {fileID: 1945429873}
@@ -8335,7 +8335,7 @@ MonoBehaviour:
   leftOptionImage: {fileID: 548424575}
   rightOptionImage: {fileID: 1817602123}
   normalOptionColor: {r: 1, g: 1, b: 1, a: 1}
-  selectedOptionColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+  selectedOptionColor: {r: 0.81960785, g: 0.81960785, b: 0.81960785, a: 1}
   wrongOptionColor: {r: 1, g: 0.4, b: 0.4, a: 1}
   selectSound: {fileID: 8300000, guid: af2f258891acf4d46931ff2e9d734bba, type: 3}
   optionEffectTime: 0.4
@@ -9952,13 +9952,13 @@ MonoBehaviour:
   wrongColor: {r: 1, g: 0, b: 0, a: 1}
   successText: {fileID: 0}
   footstepSound: {fileID: 8300000, guid: 32381ab84ac001a45a7b40457a91e1d7, type: 3}
-  triggerEliteValue: 1000
+  triggerEliteValue: 50
   leftOptionImage: {fileID: 212801117}
   rightOptionImage: {fileID: 1045783443}
   optionNormalColor: {r: 1, g: 1, b: 1, a: 1}
-  optionSelectedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  optionSelectedColor: {r: 0.81960785, g: 0.81960785, b: 0.81960785, a: 1}
   selectSound: {fileID: 8300000, guid: af2f258891acf4d46931ff2e9d734bba, type: 3}
-  totalQuestionCount: 4
+  totalQuestionCount: 6
   commandCountPerQuestion: 6
   progressText: {fileID: 1399536407}
   rewardPopup: {fileID: 1808626524}
@@ -14008,9 +14008,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '1 / 4
-
-'
+  m_text: 1 / 6
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -14716,6 +14714,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1434232547}
   m_CullTransparentMesh: 1
+--- !u!1 &1456714209
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1456714211}
+  - component: {fileID: 1456714210}
+  m_Layer: 0
+  m_Name: ArduinoManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1456714210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1456714209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 855800d7fa4a1cc48ae45466a6ef72ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &1456714211
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1456714209}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.8870552, y: -27.519623, z: 24.894411}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1485986382
 GameObject:
   m_ObjectHideFlags: 0
@@ -17075,7 +17117,7 @@ MonoBehaviour:
   playerSmileSprite: {fileID: 21300000, guid: 0e84acb8cbac7dd4490dfe59944a6264, type: 3}
   smileCountText: {fileID: 1883300402}
   hintText: {fileID: 0}
-  triggerEliteValue: 50
+  triggerEliteValue: 500
   needSmileCount: 3
   grandmaRuleFlow: {fileID: 2140801912}
   speedRound1: 100
@@ -17084,7 +17126,7 @@ MonoBehaviour:
   leftOptionImage: {fileID: 1971244525}
   rightOptionImage: {fileID: 1032530618}
   normalColor: {r: 1, g: 1, b: 1, a: 1}
-  selectedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  selectedColor: {r: 0.81761, g: 0.81761, b: 0.81761, a: 1}
   selectSound: {fileID: 8300000, guid: af2f258891acf4d46931ff2e9d734bba, type: 3}
   rewardPopup: {fileID: 1808626524}
   rewardIcon: {fileID: 1257647218}
@@ -20847,3 +20889,4 @@ SceneRoots:
   - {fileID: 1787791465}
   - {fileID: 373896418}
   - {fileID: 2170706552682868561}
+  - {fileID: 1456714211}

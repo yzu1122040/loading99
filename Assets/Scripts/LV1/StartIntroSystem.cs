@@ -73,10 +73,16 @@ public class StartIntroSystem : MonoBehaviour
 
         if (canPressStart && introPanel != null && introPanel.activeSelf)
         {
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
-            {
-                StartGame();
-            }
+            if (Input.GetKeyDown(KeyCode.A) || 
+            Input.GetKeyDown(KeyCode.D) ||
+            InputSimulator.leftDown ||
+            InputSimulator.rightDown)
+        {
+            InputSimulator.leftDown = false;
+            InputSimulator.rightDown = false;
+
+            StartGame();
+        }
         }
     }
 
