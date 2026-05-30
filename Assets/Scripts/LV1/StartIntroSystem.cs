@@ -1,47 +1,49 @@
 using UnityEngine;
-using UnityEngine.Video;
+using UnityEngine.UI;
 
 public class StartIntroSystem : MonoBehaviour
 {
-    [Header("開場 Panel")]
     public GameObject introPanel;
-
-    [Header("開場影片播放器")]
-    public VideoPlayer introVideo;
-
-    [Header("開始按鈕")]
     public GameObject startButton;
 
-    [Header("規則影片 Panel")]
-    public GameObject ruleVideoPanel;
+    [Header("規則系統")]
+    public Level2RuleGuide level2RuleGuide;
 
-    [Header("規則影片播放器")]
-    public VideoPlayer ruleVideo;
-
-    [Header("規則圖片 Panel")]
-    public GameObject ruleImagePanel;
-
-    [Header("下一步按鈕")]
-    public GameObject nextButton;
-
-    [Header("背景音樂")]
+    [Header("遊戲背景音樂")]
     public AudioSource backgroundMusic;
 
-    [Header("正式遊戲物件")]
-    public GameObject player;
-    public GameObject starSpawner;
-    public GameObject questionSystem;
+    [Header("按鈕音效")]
+    public AudioSource buttonAudioSource;
+    public AudioClip buttonClip;
 
     private bool introLock = true;
+    private bool canPressStart = false;
 
     void Awake()
     {
         Time.timeScale = 0f;
+
+        if (buttonAudioSource != null)
+        {
+            buttonAudioSource.playOnAwake = false;
+            buttonAudioSource.loop = false;
+            buttonAudioSource.Stop();
+        }
+
+        if (backgroundMusic != null)
+        {
+            backgroundMusic.playOnAwake = false;
+            backgroundMusic.Stop();
+        }
+
+        if (level2RuleGuide != null)
+            level2RuleGuide.gameObject.SetActive(false);
     }
 
     void Start()
     {
         introLock = true;
+        canPressStart = true;
         Time.timeScale = 0f;
 
         if (introPanel != null)
@@ -50,38 +52,17 @@ public class StartIntroSystem : MonoBehaviour
         if (startButton != null)
             startButton.SetActive(true);
 
-        if (ruleVideoPanel != null)
-            ruleVideoPanel.SetActive(false);
-
-        if (ruleImagePanel != null)
-            ruleImagePanel.SetActive(false);
-
-        if (nextButton != null)
-            nextButton.SetActive(false);
-
-        if (player != null)
-            player.SetActive(false);
-
-        if (starSpawner != null)
-            starSpawner.SetActive(false);
-
-        if (questionSystem != null)
-            questionSystem.SetActive(false);
+        if (level2RuleGuide != null)
+            level2RuleGuide.gameObject.SetActive(false);
 
         if (backgroundMusic != null)
-            backgroundMusic.Pause();
+            backgroundMusic.Stop();
 
-        if (introVideo != null)
+        if (buttonAudioSource != null)
         {
-            introVideo.time = 0;
-            introVideo.Play();
-        }
-
-        if (ruleVideo != null)
-        {
-            ruleVideo.Stop();
-            ruleVideo.loopPointReached -= OnRuleVideoFinished;
-            ruleVideo.loopPointReached += OnRuleVideoFinished;
+            buttonAudioSource.playOnAwake = false;
+            buttonAudioSource.loop = false;
+            buttonAudioSource.Stop();
         }
     }
 
@@ -89,17 +70,29 @@ public class StartIntroSystem : MonoBehaviour
     {
         if (introLock)
             Time.timeScale = 0f;
+
+        if (canPressStart && introPanel != null && introPanel.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
+            {
+                StartGame();
+            }
+        }
+    }
+
+    void PlayButtonSound()
+    {
+        if (buttonAudioSource != null && buttonClip != null)
+            buttonAudioSource.PlayOneShot(buttonClip);
     }
 
     public void StartGame()
     {
-        PlayRuleVideo();
-    }
+        if (!canPressStart) return;
 
-    public void PlayRuleVideo()
-    {
-        if (introVideo != null)
-            introVideo.Stop();
+        canPressStart = false;
+
+        PlayButtonSound();
 
         if (introPanel != null)
             introPanel.SetActive(false);
@@ -107,70 +100,14 @@ public class StartIntroSystem : MonoBehaviour
         if (startButton != null)
             startButton.SetActive(false);
 
-        if (ruleImagePanel != null)
-            ruleImagePanel.SetActive(false);
-
-        if (nextButton != null)
-            nextButton.SetActive(false);
-
-        if (ruleVideoPanel != null)
-            ruleVideoPanel.SetActive(true);
-
-        if (ruleVideo != null)
-        {
-            ruleVideo.time = 0;
-            ruleVideo.Play();
-        }
-        else
-        {
-            ShowRuleImage();
-        }
+        if (level2RuleGuide != null)
+            level2RuleGuide.OpenRules();
     }
 
-    void OnRuleVideoFinished(VideoPlayer vp)
-    {
-        ShowRuleImage();
-    }
-
-    public void ShowRuleImage()
-    {
-        if (ruleVideo != null)
-            ruleVideo.Stop();
-
-        if (ruleVideoPanel != null)
-            ruleVideoPanel.SetActive(false);
-
-        if (ruleImagePanel != null)
-            ruleImagePanel.SetActive(true);
-
-        if (nextButton != null)
-            nextButton.SetActive(true);
-    }
-
-    public void StartRealGame()
+    public void ForceUnlockGame()
     {
         introLock = false;
-
-        if (introPanel != null)
-            introPanel.SetActive(false);
-
-        if (ruleVideoPanel != null)
-            ruleVideoPanel.SetActive(false);
-
-        if (ruleImagePanel != null)
-            ruleImagePanel.SetActive(false);
-
-        if (nextButton != null)
-            nextButton.SetActive(false);
-
-        if (player != null)
-            player.SetActive(true);
-
-        if (starSpawner != null)
-            starSpawner.SetActive(true);
-
-        if (questionSystem != null)
-            questionSystem.SetActive(true);
+        canPressStart = false;
 
         Time.timeScale = 1f;
 

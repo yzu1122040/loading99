@@ -163,22 +163,22 @@ bool isChoosing = false;
         + triggerEliteValue);
 
     if (GameManager2.instance.eliteSystem.eliteValue >= triggerEliteValue)
+{
+    Debug.Log("【Grandma】菁英值達標，生成奶奶 NPC");
+
+    eventTriggered = true;
+
+    GrandmaCrossRoadSpawner spawner = FindObjectOfType<GrandmaCrossRoadSpawner>();
+
+    if (spawner != null)
     {
-        Debug.Log("【Grandma】菁英值達標，準備開規則");
-
-        eventTriggered = true;
-
-        if (grandmaRuleFlow != null)
-        {
-            Debug.Log("【Grandma】有抓到 grandmaRuleFlow，呼叫 OpenRules");
-            grandmaRuleFlow.OpenRules();
-        }
-        else
-        {
-            Debug.LogWarning("【Grandma】grandmaRuleFlow 沒有拖，直接開始奶奶關");
-            StartMiniGame();
-        }
+        spawner.StartGrandmaNPCEvent(this);
     }
+    else
+    {
+        Debug.LogWarning("【Grandma】場上找不到 GrandmaCrossRoadSpawner");
+    }
+}
 }
 
    public void StartMiniGame()

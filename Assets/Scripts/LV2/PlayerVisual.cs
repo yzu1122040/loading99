@@ -44,17 +44,15 @@ public class PlayerVisual : MonoBehaviour
         }
     }
 
-   string GetGender()
+  string GetGender()
 {
-    if (GameManager.instance != null)
-    {
-        string gender = GameManager.instance.finalGender.Trim();
+    string gender = IdentityData.finalGender;
 
-        if (!string.IsNullOrEmpty(gender))
-        {
-            return gender;
-        }
+    if (!string.IsNullOrEmpty(gender))
+    {
+        return gender.Trim();
     }
+
     return defaultGender;
 }
 

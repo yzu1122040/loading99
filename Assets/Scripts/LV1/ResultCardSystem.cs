@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Video;
 using TMPro;
 using System.Collections;
 
@@ -37,6 +38,10 @@ public class ResultCardSystem : MonoBehaviour
     public TextMeshProUGUI loveNameText;
     public TextMeshProUGUI loveGenderText;
     public TextMeshProUGUI loveFamilyText;
+
+    [Header("翻卡後轉場影片")]
+    public GameObject transitionVideoPanel;
+    public VideoPlayer transitionVideo;
 
     [Header("第二關規則說明")]
     public Level2RuleGuide level2RuleGuide;
@@ -76,8 +81,18 @@ public class ResultCardSystem : MonoBehaviour
         if (resultCardPanel != null)
             resultCardPanel.SetActive(false);
 
+        if (transitionVideoPanel != null)
+            transitionVideoPanel.SetActive(false);
+
         if (level2RuleGuide != null)
             level2RuleGuide.gameObject.SetActive(false);
+
+        if (transitionVideo != null)
+        {
+            transitionVideo.playOnAwake = false;
+            transitionVideo.isLooping = false;
+            transitionVideo.Stop();
+        }
 
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
@@ -103,6 +118,9 @@ public class ResultCardSystem : MonoBehaviour
     {
         if (resultCardPanel != null)
             resultCardPanel.SetActive(true);
+
+        if (transitionVideoPanel != null)
+            transitionVideoPanel.SetActive(false);
 
         if (moneyCard != null) moneyCard.SetActive(false);
         if (eliteCard != null) eliteCard.SetActive(false);
@@ -139,62 +157,67 @@ public class ResultCardSystem : MonoBehaviour
     void GenerateResultAndShowCard()
     {
         GameManager gm = GameManager.instance;
-        if (gm == null) return;
 
-        gm.finalName = names[Random.Range(0, names.Length)];
-        gm.finalGender = genders[Random.Range(0, genders.Length)];
+        if (gm == null)
+            Debug.LogWarning("找不到 GameManager，但仍會用 IdentityData 儲存身份資料");
 
-         if (PlayerVisual.instance != null)
-{
-    PlayerVisual.instance.ShowNormal();
-}
+        string finalName = names[Random.Range(0, names.Length)];
+        string finalGender = genders[Random.Range(0, genders.Length)];
 
-        if (gm.moneyPoint >= gm.elitePoint && gm.moneyPoint >= gm.lovePoint)
+        IdentityData.finalName = finalName;
+        IdentityData.SetGender(finalGender);
+
+        if (gm != null)
         {
-            gm.finalFamily = "豪門家庭";
-
-            if (moneyCard != null)
-                moneyCard.SetActive(true);
-
-            card = moneyCard.GetComponent<RectTransform>();
-            currentImageSide = moneyImageSide;
-            currentDataSide = moneyDataSide;
-
-            SetCardText(moneyNameText, moneyGenderText, moneyFamilyText, gm);
+            gm.finalName = finalName;
+            gm.finalGender = finalGender;
         }
-        else if (gm.elitePoint >= gm.moneyPoint && gm.elitePoint >= gm.lovePoint)
+
+        if (PlayerVisual.instance != null)
+            PlayerVisual.instance.ShowNormal();
+
+        if (gm != null && gm.moneyPoint >= gm.elitePoint && gm.moneyPoint >= gm.lovePoint)
         {
-            gm.finalFamily = "菁英家庭";
-
-            if (eliteCard != null)
-                eliteCard.SetActive(true);
-
-            card = eliteCard.GetComponent<RectTransform>();
-            currentImageSide = eliteImageSide;
-            currentDataSide = eliteDataSide;
-
-            SetCardText(eliteNameText, eliteGenderText, eliteFamilyText, gm);
+            SetFamilyAndCard("豪門家庭", moneyCard, moneyImageSide, moneyDataSide, moneyNameText, moneyGenderText, moneyFamilyText, gm);
+        }
+        else if (gm != null && gm.elitePoint >= gm.moneyPoint && gm.elitePoint >= gm.lovePoint)
+        {
+            SetFamilyAndCard("菁英家庭", eliteCard, eliteImageSide, eliteDataSide, eliteNameText, eliteGenderText, eliteFamilyText, gm);
         }
         else
         {
-            gm.finalFamily = "溫馨家庭";
-
-            if (loveCard != null)
-                loveCard.SetActive(true);
-
-            card = loveCard.GetComponent<RectTransform>();
-            currentImageSide = loveImageSide;
-            currentDataSide = loveDataSide;
-
-            SetCardText(loveNameText, loveGenderText, loveFamilyText, gm);
+            SetFamilyAndCard("溫馨家庭", loveCard, loveImageSide, loveDataSide, loveNameText, loveGenderText, loveFamilyText, gm);
         }
     }
 
-    void SetCardText(TextMeshProUGUI name, TextMeshProUGUI gender, TextMeshProUGUI family, GameManager gm)
+    void SetFamilyAndCard(
+        string family,
+        GameObject cardObject,
+        GameObject imageSide,
+        GameObject dataSide,
+        TextMeshProUGUI nameText,
+        TextMeshProUGUI genderText,
+        TextMeshProUGUI familyText,
+        GameManager gm
+    )
     {
-        if (name != null) name.text = gm.finalName;
-        if (gender != null) gender.text = gm.finalGender;
-        if (family != null) family.text = gm.finalFamily;
+        IdentityData.SetFamily(family);
+
+        if (gm != null)
+            gm.finalFamily = family;
+
+        if (cardObject != null)
+        {
+            cardObject.SetActive(true);
+            card = cardObject.GetComponent<RectTransform>();
+        }
+
+        currentImageSide = imageSide;
+        currentDataSide = dataSide;
+
+        if (nameText != null) nameText.text = IdentityData.finalName;
+        if (genderText != null) genderText.text = IdentityData.finalGender;
+        if (familyText != null) familyText.text = IdentityData.finalFamily;
     }
 
     IEnumerator FlipCard()
@@ -241,10 +264,31 @@ public class ResultCardSystem : MonoBehaviour
         if (resultCardPanel != null)
             resultCardPanel.SetActive(false);
 
+        yield return StartCoroutine(PlayTransitionVideo());
+
         if (level2RuleGuide != null)
-        {
-            level2RuleGuide.gameObject.SetActive(true);
             level2RuleGuide.OpenRules();
-        }
+    }
+
+    IEnumerator PlayTransitionVideo()
+    {
+        if (transitionVideoPanel == null || transitionVideo == null)
+            yield break;
+
+        transitionVideoPanel.SetActive(true);
+
+        transitionVideo.Stop();
+        transitionVideo.time = 0;
+        transitionVideo.Play();
+
+        yield return new WaitForSecondsRealtime(0.1f);
+
+        while (transitionVideo.isPlaying)
+            yield return null;
+
+        transitionVideo.Stop();
+
+        if (transitionVideoPanel != null)
+            transitionVideoPanel.SetActive(false);
     }
 }

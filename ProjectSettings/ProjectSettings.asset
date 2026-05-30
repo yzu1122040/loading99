@@ -4,7 +4,7 @@
 PlayerSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 26
-  productGUID: 579f907e410e8f748b2c340b4487907d
+  productGUID: d272012e7f9e94d4d9fe852f02b6a2fb
   AndroidProfiler: 0
   AndroidFilterTouchesWhenObscured: 0
   AndroidEnableSustainedPerformanceMode: 0
@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: DefaultCompany
-  productName: My project (1137)
+  productName: My project (1139)
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b: 0.1254902, a: 1}
@@ -773,14 +773,14 @@ PlayerSettings:
   apiCompatibilityLevelPerPlatform: {}
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: My project (1137)
+  metroPackageName: My project (1139)
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: My project (1137)
+  metroApplicationDescription: My project (1139)
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -850,10 +850,10 @@ PlayerSettings:
   apiCompatibilityLevel: 6
   activeInputHandler: 0
   windowsGamepadBackendHint: 0
-  cloudProjectId: 418e7d66-701c-4542-bad3-8d0dcd931e62
+  cloudProjectId: 217d559b-40af-44a5-81a7-760dd26513d6
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: My project (1137)
+  projectName: My project (1139)
   organizationId: ywu335208
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0

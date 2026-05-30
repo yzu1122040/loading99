@@ -20,22 +20,21 @@ public class FamilySkillManager : MonoBehaviour
     public float eliteSpawnZ = 25f;
     public float eliteSpawnY = 2f;
 
-   [Header("有愛家庭：菁英值布滿設定")]
-public Transform player;
-public int eliteRows = 10;
-public float eliteSpacingZ = 1.5f;
-public float eliteStartOffsetZ = 3f;
+    [Header("有愛家庭：菁英值布滿設定")]
+    public Transform player;
+    public int eliteRows = 10;
+    public float eliteSpacingZ = 1.5f;
+    public float eliteStartOffsetZ = 3f;
 
-[Header("有愛家庭：布滿範圍")]
-public float eliteNearZ = -5f;
-public float eliteFarZ = 50f;
+    [Header("有愛家庭：布滿範圍")]
+    public float eliteNearZ = -5f;
+    public float eliteFarZ = 50f;
 
     List<GameObject> loveSkillElites = new List<GameObject>();
 
-    // 給其他腳本讀取的技能狀態
-    public static bool ignoreObstacle = false;       // 菁英家庭：無視障礙
-    public static bool magnetActive = false;         // 有錢家庭：吸道具
-    public static bool obstacleSpawnPaused = false;  // 有愛家庭：暫停障礙物生成
+    public static bool ignoreObstacle = false;
+    public static bool magnetActive = false;
+    public static bool obstacleSpawnPaused = false;
 
     bool skillRunning = false;
     public static bool eliteSprintActive = false;
@@ -47,31 +46,30 @@ public float eliteFarZ = 50f;
     void Start()
     {
         Debug.Log("FamilySkillManager 啟動成功");
+        Debug.Log("第二關讀到家庭：" + IdentityData.finalFamily);
+        Debug.Log("第二關讀到家庭類型：" + IdentityData.finalFamilyType);
+        Debug.Log("第二關讀到技能：" + IdentityData.finalSkill);
     }
 
-   void Update()
-{
-    if (skillRunning) return;
-
-    // 情境題、小遊戲、規則暫停時，不允許放技能
-    if (Time.timeScale == 0f) return;
-
-    if (stressSystem == null)
+    void Update()
     {
-        Debug.LogError("FamilySkillManager 沒有拖 StressSystem！");
-        return;
-    }
+        if (skillRunning) return;
+        if (Time.timeScale == 0f) return;
 
-    // 壓力值沒有達到 StressSystem 設定的門檻，就不能發動
-    if (!stressSystem.IsFullStress()) return;
+        if (stressSystem == null)
+        {
+            Debug.LogError("FamilySkillManager 沒有拖 StressSystem！");
+            return;
+        }
 
-    // 同時按 A + D 發動技能
-    if (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D))
-    {
-        Debug.Log("壓力達標，A + D 發動家庭技能");
-        UseSkill();
+        if (!stressSystem.IsFullStress()) return;
+
+        if (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D))
+        {
+            Debug.Log("壓力達標，A + D 發動家庭技能");
+            UseSkill();
+        }
     }
-}
 
     void UseSkill()
     {
@@ -79,164 +77,109 @@ public float eliteFarZ = 50f;
 
         skillRunning = true;
 
-        // 如果是正式 A+D 發動，扣壓力值
-        // Space 測試也會扣，如果不想測試扣壓力，可以先註解這行
-       if (stressSystem != null)
+        if (stressSystem != null)
         {
             stressSystem.StartReduceStressOverTime(skillDuration);
         }
 
+        int familyType = IdentityData.finalFamilyType;
 
-      int familyType = 1; // 預設菁英家庭
+        Debug.Log("從 IdentityData 抓到家庭類型：" + familyType);
+        Debug.Log("從 IdentityData 抓到技能：" + IdentityData.finalSkill);
 
-if (GameManager.instance != null)
-{
-    familyType = GameManager.instance.finalFamilyType;
-    Debug.Log("從 GameManager 抓到家庭類型：" + familyType);
-}
-else
-{
-    Debug.LogWarning("抓不到 GameManager，使用預設家庭類型 1");
-}
-
-if (familyType == 1)
-{
-    Debug.Log("目前家庭：菁英家庭，發動技能：加速衝刺 + 無視障礙");
-    StartCoroutine(EliteFamilySkill());
-}
-else if (familyType == 2)
-{
-    Debug.Log("目前家庭：有錢家庭，發動技能：吸星大法");
-    StartCoroutine(RichFamilySkill());
-}
-else if (familyType == 3)
-{
-    Debug.Log("目前家庭：有愛家庭，發動技能：菁英值爆滿 + 障礙物消失");
-    StartCoroutine(LoveFamilySkill());
-}
-else
-{
-    Debug.LogWarning("家庭類型錯誤：" + familyType + "，預設發動菁英家庭技能");
-    StartCoroutine(EliteFamilySkill());
-}
-    }
-
-    IEnumerator EliteFamilySkill()
-{
-    Debug.Log("菁英家庭技能開始：ItemMove 加速衝刺 + 無視障礙");
-
-    ignoreObstacle = true;
-
-    eliteSpeedMultiplier = speedMultiplier;
-    eliteSprintActive = true;
-
-    yield return new WaitForSeconds(skillDuration);
-
-    eliteSprintActive = false;
-    ignoreObstacle = false;
-    skillRunning = false;
-
-    Debug.Log("菁英家庭技能結束：ItemMove 速度恢復");
-}
-   IEnumerator RichFamilySkill()
-{
-    Debug.Log("有錢家庭技能開始：吸星大法，道具往玩家吸過來");
-
-    magnetActive = true;
-    magnetRange = 25f;
-    magnetSpeed = 80f;
-
-    yield return new WaitForSeconds(skillDuration);
-
-    magnetActive = false;
-    skillRunning = false;
-
-    Debug.Log("有錢家庭技能結束");
-}
-
-    IEnumerator LoveFamilySkill()
-{
-    Debug.Log("有愛家庭技能開始：8秒內持續布滿三道菁英值 + 暫停一般生成");
-
-    // 暫停一般道具生成
-    itemSpawnPaused = true;
-
-    // 暫停障礙物生成
-    obstacleSpawnPaused = true;
-
-    // 一開始就取消野狗事件，不要放在技能結束
-    DogPackEventSpawner[] dogSpawners = FindObjectsOfType<DogPackEventSpawner>();
-    foreach (DogPackEventSpawner dogSpawner in dogSpawners)
-    {
-        dogSpawner.ClearDogEvent();
-    }
-
-    // 清掉場上障礙物
-    ClearAllObstacles();
-
-    float timer = 0f;
-
-    while (timer < skillDuration)
-    {
-        SpawnLoveSkillElites();
-
-        yield return new WaitForSeconds(0.5f);
-
-        timer += 0.5f;
-    }
-
-    // 清掉技能生成的菁英值
-    ClearLoveSkillElites();
-
-    // 恢復生成
-    itemSpawnPaused = false;
-    obstacleSpawnPaused = false;
-
-    skillRunning = false;
-
-    Debug.Log("有愛家庭技能結束，恢復一般生成");
-}
-
-   void SpawnEliteOnAllLanes()
-{
-    if (elitePrefab == null)
-    {
-        Debug.LogWarning("Elite Prefab 沒有拖，無法生成菁英值");
-        return;
-    }
-
-    if (lanePoints == null || lanePoints.Length == 0)
-    {
-        Debug.LogWarning("Lane Points 沒有設定，無法生成三跑道菁英值");
-        return;
-    }
-
-    Debug.Log("有愛家庭：開始布滿三跑道菁英值");
-
-    for (int row = 0; row < eliteRows; row++)
-    {
-        for (int lane = 0; lane < lanePoints.Length; lane++)
+        if (familyType == 0)
         {
-            if (lanePoints[lane] == null)
-            {
-                Debug.LogWarning("Lane Point 第 " + lane + " 個是空的");
-                continue;
-            }
+            Debug.LogWarning("IdentityData 沒有家庭資料，預設使用菁英家庭");
+            familyType = 2;
+        }
 
-            Vector3 pos = new Vector3(
-                lanePoints[lane].position.x,
-                eliteSpawnY,
-                eliteSpawnZ + row * eliteSpacingZ
-            );
-
-            Instantiate(elitePrefab, pos, Quaternion.identity);
-
-            Debug.Log("生成菁英值：第 " + row + " 排，第 " + lane + " 道，位置：" + pos);
+        if (familyType == 1)
+        {
+            Debug.Log("目前家庭：豪門家庭，發動技能：吸星大法");
+            StartCoroutine(RichFamilySkill());
+        }
+        else if (familyType == 2)
+        {
+            Debug.Log("目前家庭：菁英家庭，發動技能：加速衝刺 + 無視障礙");
+            StartCoroutine(EliteFamilySkill());
+        }
+        else if (familyType == 3)
+        {
+            Debug.Log("目前家庭：溫馨家庭，發動技能：菁英值爆滿 + 障礙物消失");
+            StartCoroutine(LoveFamilySkill());
+        }
+        else
+        {
+            Debug.LogWarning("家庭類型錯誤：" + familyType + "，預設發動菁英家庭技能");
+            StartCoroutine(EliteFamilySkill());
         }
     }
 
-    Debug.Log("有愛家庭：三跑道菁英值生成完成");
-}
+    IEnumerator EliteFamilySkill()
+    {
+        Debug.Log("菁英家庭技能開始：ItemMove 加速衝刺 + 無視障礙");
+
+        ignoreObstacle = true;
+        eliteSpeedMultiplier = speedMultiplier;
+        eliteSprintActive = true;
+
+        yield return new WaitForSeconds(skillDuration);
+
+        eliteSprintActive = false;
+        ignoreObstacle = false;
+        skillRunning = false;
+
+        Debug.Log("菁英家庭技能結束：ItemMove 速度恢復");
+    }
+
+    IEnumerator RichFamilySkill()
+    {
+        Debug.Log("豪門家庭技能開始：吸星大法，道具往玩家吸過來");
+
+        magnetActive = true;
+        magnetRange = 25f;
+        magnetSpeed = 80f;
+
+        yield return new WaitForSeconds(skillDuration);
+
+        magnetActive = false;
+        skillRunning = false;
+
+        Debug.Log("豪門家庭技能結束");
+    }
+
+    IEnumerator LoveFamilySkill()
+    {
+        Debug.Log("溫馨家庭技能開始：8秒內持續布滿三道菁英值 + 暫停一般生成");
+
+        itemSpawnPaused = true;
+        obstacleSpawnPaused = true;
+
+        DogPackEventSpawner[] dogSpawners = FindObjectsOfType<DogPackEventSpawner>();
+        foreach (DogPackEventSpawner dogSpawner in dogSpawners)
+        {
+            dogSpawner.ClearDogEvent();
+        }
+
+        ClearAllObstacles();
+
+        float timer = 0f;
+
+        while (timer < skillDuration)
+        {
+            SpawnLoveSkillElites();
+            yield return new WaitForSeconds(0.5f);
+            timer += 0.5f;
+        }
+
+        ClearLoveSkillElites();
+
+        itemSpawnPaused = false;
+        obstacleSpawnPaused = false;
+        skillRunning = false;
+
+        Debug.Log("溫馨家庭技能結束，恢復一般生成");
+    }
 
     void ClearAllObstacles()
     {
@@ -250,66 +193,62 @@ else
         Debug.Log("已清除障礙物數量：" + obstacles.Length);
     }
 
-   void SpawnLoveSkillElites()
-{
-    ClearLoveSkillElites();
-
-    if (elitePrefab == null)
+    void SpawnLoveSkillElites()
     {
-        Debug.LogWarning("Elite Prefab 沒有拖，無法生成菁英值");
-        return;
-    }
+        ClearLoveSkillElites();
 
-    if (lanePoints == null || lanePoints.Length == 0)
-    {
-        Debug.LogWarning("Lane Points 沒有設定，無法生成三跑道菁英值");
-        return;
-    }
-
-    float nearZ = eliteNearZ;
-    float farZ = eliteFarZ;
-
-    Debug.Log("有愛家庭：固定範圍布滿三道菁英值");
-
-    for (int row = 0; row < eliteRows; row++)
-    {
-        float t = 0f;
-
-        if (eliteRows > 1)
+        if (elitePrefab == null)
         {
-            t = (float)row / (eliteRows - 1);
+            Debug.LogWarning("Elite Prefab 沒有拖，無法生成菁英值");
+            return;
         }
 
-        float z = Mathf.Lerp(nearZ, farZ, t);
-
-        for (int lane = 0; lane < lanePoints.Length; lane++)
+        if (lanePoints == null || lanePoints.Length == 0)
         {
-            if (lanePoints[lane] == null) continue;
-
-            Vector3 pos = new Vector3(
-                lanePoints[lane].position.x,
-                eliteSpawnY,
-                z
-            );
-
-            GameObject elite = Instantiate(elitePrefab, pos, Quaternion.identity);
-            loveSkillElites.Add(elite);
+            Debug.LogWarning("Lane Points 沒有設定，無法生成三跑道菁英值");
+            return;
         }
+
+        float nearZ = eliteNearZ;
+        float farZ = eliteFarZ;
+
+        for (int row = 0; row < eliteRows; row++)
+        {
+            float t = 0f;
+
+            if (eliteRows > 1)
+                t = (float)row / (eliteRows - 1);
+
+            float z = Mathf.Lerp(nearZ, farZ, t);
+
+            for (int lane = 0; lane < lanePoints.Length; lane++)
+            {
+                if (lanePoints[lane] == null) continue;
+
+                Vector3 pos = new Vector3(
+                    lanePoints[lane].position.x,
+                    eliteSpawnY,
+                    z
+                );
+
+                GameObject elite = Instantiate(elitePrefab, pos, Quaternion.identity);
+                loveSkillElites.Add(elite);
+            }
+        }
+
+        Debug.Log("溫馨家庭：生成菁英值數量：" + loveSkillElites.Count);
     }
 
-    Debug.Log("有愛家庭：生成菁英值數量：" + loveSkillElites.Count);
-}
-
-void ClearLoveSkillElites()
-{
-    for (int i = 0; i < loveSkillElites.Count; i++)
+    void ClearLoveSkillElites()
     {
-        if (loveSkillElites[i] != null)
+        for (int i = 0; i < loveSkillElites.Count; i++)
         {
-            Destroy(loveSkillElites[i]);
+            if (loveSkillElites[i] != null)
+            {
+                Destroy(loveSkillElites[i]);
+            }
         }
-    }
 
-    loveSkillElites.Clear();
-}
+        loveSkillElites.Clear();
+    }
 }
