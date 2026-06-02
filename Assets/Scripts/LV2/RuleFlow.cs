@@ -21,11 +21,14 @@ public class RuleFlow : MonoBehaviour
     [Header("中間剩餘時間提示")]
     public GameObject centerRemainingPanel;
     public TextMeshProUGUI centerRemainingSecondsText;
-
-    [Header("Start Panel")]
+[Header("Start Panel")]
 public GameObject startPanel;
 public Image startImage;
 public TextMeshProUGUI startText;
+
+[Header("Ready / Go 圖片")]
+public Sprite readySprite;
+public Sprite goSprite;
 
 public float readyTime = 1f;
 public float goTime = 0.6f;
@@ -46,9 +49,9 @@ public float goTime = 0.6f;
     public MonoBehaviour miniGameBehaviour;
 
     [Header("自動頁設定")]
-    public int manualStartPageIndex = 2; // 第三頁開始手動，因為 index 從 0 開始
-    public float firstPageTime = 2f;
-    public float secondPageTime = 3f;
+    public int manualStartPageIndex = 1; // 第三頁開始手動，因為 index 從 0 開始
+    public float firstPageTime = 3f;
+    // public float secondPageTime = 3f;
 
     [Header("特殊關卡總物件")]
     public GameObject eventRoot;
@@ -66,6 +69,12 @@ public float goTime = 0.6f;
 
     Coroutine leftArrowCoroutine;
     Coroutine rightArrowCoroutine;
+
+    [Header("規則翻頁音效")]
+public AudioClip pageSound;
+public float pageSoundVolume = 1f;
+
+
 
     [Header("規則後是否先播動畫")]
 public bool playPreviewBeforeStart = false;
@@ -85,12 +94,18 @@ public float startPanelPopScale = 1.25f;
 
 [Header("特殊：小遊戲自己處理 Story / Ready / Go / Start")]
 public bool miniGameHandlesStartFlow = false;
+
+[Header("Ready / Go 圖片大小")]
+public Vector2 readyGoImageSize = new Vector2(40f, 30f);
     
 
     bool autoPlaying = false;
 
     int currentPage = 0;
-    bool isTransitioning = false;
+bool isTransitioning = false;
+
+float pageInputBlockUntil = 0f;
+public float pageInputBlockTime = 0.35f;
     
 
     void Start()
@@ -161,12 +176,25 @@ if (startText != null)
 
     if (currentPage < manualStartPageIndex) return;
 
-    if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
+    if (currentPage < manualStartPageIndex) return;
+
+// 剛切到手動頁時，短暫不要吃 Arduino / 鍵盤殘留輸入
+if (Time.unscaledTime < pageInputBlockUntil)
+{
+    InputSimulator.leftDown = false;
+    InputSimulator.rightDown = false;
+    return;
+}
+
+if (Input.GetKeyDown(KeyCode.A) || InputSimulator.leftDown)
 {
     InputSimulator.leftDown = false;
 
     PlayArrowEffect(leftHint, ref leftArrowCoroutine);
     PrevPage();
+
+    // 翻頁後也短暫鎖一下，避免 Arduino 一次訊號連跳
+    pageInputBlockUntil = Time.unscaledTime + pageInputBlockTime;
 }
 
 if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
@@ -175,6 +203,9 @@ if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
 
     PlayArrowEffect(rightHint, ref rightArrowCoroutine);
     NextPage();
+
+    // 翻頁後也短暫鎖一下，避免 Arduino 一次訊號連跳
+    pageInputBlockUntil = Time.unscaledTime + pageInputBlockTime;
 }
 
 }
@@ -186,9 +217,17 @@ if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
     if (eventRoot != null)
         eventRoot.SetActive(true);
 
+    L2GrandmaEvent grandmaEvent = FindObjectOfType<L2GrandmaEvent>();
+    if (grandmaEvent != null)
+    {
+        grandmaEvent.PlaySituationBGM();
+    }
+
     currentPage = 0;
     isTransitioning = false;
     autoPlaying = true;
+    // 強制第二頁開始手動，避免 Inspector 還殘留 2
+    manualStartPageIndex = 1;
 
     // 情境開始時打開背景 Panel
     if (backgroundPanel != null)
@@ -259,9 +298,10 @@ if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
 
     currentPage--;
     ShowPage();
+    PlayPageSound();
 }
 
-    void NextPage()
+   void NextPage()
 {
     if (isTransitioning) return;
     if (autoPlaying) return;
@@ -270,9 +310,11 @@ if (Input.GetKeyDown(KeyCode.D) || InputSimulator.rightDown)
     {
         currentPage++;
         ShowPage();
+        PlayPageSound();
     }
     else
     {
+        PlayPageSound();
         StartCoroutine(ShowStartNoticeThenStartMiniGame());
     }
 }
@@ -332,46 +374,54 @@ if (miniGameHandlesStartFlow)
         gamePanelToShowBeforeStart.transform.SetAsLastSibling();
     }
 
-    // 顯示 StartPanel，疊在小遊戲畫面上
-    if (startPanel != null)
-    {
-        startPanel.SetActive(true);
-        startPanel.transform.SetAsLastSibling();
-        startPanel.transform.localScale = Vector3.one;
-    }
+    // 打開 Ready / Go Panel
+if (startPanel != null)
+{
+    startPanel.SetActive(true);
+    startPanel.transform.SetAsLastSibling();
+    startPanel.transform.localScale = Vector3.one;
+}
 
-    // READY
-    if (startImage != null)
-        startImage.gameObject.SetActive(true);
+// READY 圖
+if (startImage != null)
+{
+    startImage.gameObject.SetActive(true);
+    startImage.sprite = readySprite;
 
-    if (startText != null)
-    {
-        startText.gameObject.SetActive(true);
-        startText.text = "READY";
-    }
+    RectTransform imgRt = startImage.GetComponent<RectTransform>();
+    if (imgRt != null)
+        imgRt.sizeDelta = readyGoImageSize;
+}
 
-    yield return new WaitForSecondsRealtime(readyTime);
+if (startText != null)
+    startText.gameObject.SetActive(false);
 
-    // GO
-    if (startText != null)
-    {
-        startText.text = "GO!";
-    }
+yield return new WaitForSecondsRealtime(readyTime);
 
-    yield return new WaitForSecondsRealtime(goTime);
+// GO 圖
+if (startImage != null)
+{
+    startImage.sprite = goSprite;
 
-    // GO 完後縮放一下
-    if (startPanel != null)
-    {
-        yield return StartCoroutine(PopStartPanel());
-        startPanel.SetActive(false);
-    }
+    RectTransform imgRt = startImage.GetComponent<RectTransform>();
+    if (imgRt != null)
+        imgRt.sizeDelta = readyGoImageSize;
+}
 
-    if (startImage != null)
-        startImage.gameObject.SetActive(false);
+yield return new WaitForSecondsRealtime(goTime);
 
-    if (startText != null)
-        startText.gameObject.SetActive(false);
+// GO 完後縮放一下
+if (startPanel != null)
+{
+    yield return StartCoroutine(PopStartPanel());
+    startPanel.SetActive(false);
+}
+
+if (startImage != null)
+    startImage.gameObject.SetActive(false);
+
+if (startText != null)
+    startText.gameObject.SetActive(false);
 
     // 顯示左上角特殊倒數
     if (topLeftRemainingPanel != null)
@@ -472,27 +522,25 @@ public void PauseSpecialTimerAndHideUI()
 
     IEnumerator AutoPlayFirstPages()
 {
-    // 第 1 頁停 2 秒
+    // 第 1 頁停 3 秒
     currentPage = 0;
     ShowPage();
+
     yield return new WaitForSecondsRealtime(firstPageTime);
 
-    // 第 2 頁停 3 秒
-    if (pages.Length > 1)
-    {
-        currentPage = 1;
-        ShowPage();
-        yield return new WaitForSecondsRealtime(secondPageTime);
-    }
+    // 跳到第 2 頁，開始手動
+if (pages.Length > manualStartPageIndex)
+{
+    currentPage = manualStartPageIndex;
+    ShowPage();
+}
 
-    // 跳到第 3 頁，開始手動
-    if (pages.Length > manualStartPageIndex)
-    {
-        currentPage = manualStartPageIndex;
-        ShowPage();
-    }
+// Panel2 剛出現時，先擋掉殘留輸入
+InputSimulator.leftDown = false;
+InputSimulator.rightDown = false;
+pageInputBlockUntil = Time.unscaledTime + pageInputBlockTime;
 
-    autoPlaying = false;
+autoPlaying = false;
 }
 
 public void FinishSpecialFlow()
@@ -569,6 +617,21 @@ public void CloseSpecialUIOnly()
 
     if (backgroundPanel != null)
         backgroundPanel.SetActive(false);
+}
+
+void PlayPageSound()
+{
+    if (pageSound == null) return;
+
+    GameObject temp = new GameObject("Rule_PageSound");
+    AudioSource audio = temp.AddComponent<AudioSource>();
+
+    audio.clip = pageSound;
+    audio.volume = pageSoundVolume;
+    audio.spatialBlend = 0f; // 2D 音效
+    audio.Play();
+
+    Destroy(temp, pageSound.length);
 }
 
 

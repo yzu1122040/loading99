@@ -255,4 +255,14 @@ public class FamilySkillManager : MonoBehaviour
 
         loveSkillElites.Clear();
     }
+
+    public static float GetNPCSpeedMultiplier()
+{
+    if (eliteSprintActive)
+    {
+        return eliteSpeedMultiplier;
+    }
+
+    return 1f;
+}
 }

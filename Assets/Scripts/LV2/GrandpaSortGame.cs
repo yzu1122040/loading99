@@ -29,7 +29,6 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     public GameObject gamePanel;
     public GameObject resultPanel;
     public GameObject grandpaQuestionPanel;
-    
 
     [Header("UI - 遊戲中")]
     public TextMeshProUGUI timerText;
@@ -51,7 +50,9 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     public float gameTime = 20f;
     public float storyShowTime = 2f;
     public float wrongDelay = 0.4f;
-    public int rewardPerFiveCorrect = 10;
+
+    [Header("分數設定")]
+    public int scorePerCorrect = 5;
     public int wrongPenalty = 2;
 
     [Header("特效")]
@@ -68,15 +69,11 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     private int correctCount = 0;
     private int wrongCount = 0;
 
-    private int gameEliteReward = 0;   // 分類遊戲結算得到的菁英值
-    private int qaEliteReward = 0;     // QA 選項得到的菁英值
-    private float qaTimeReward = 0f;   // QA 選項得到的時間
-    Coroutine storyCoroutine;
+    private int gameEliteReward = 0;
+    private int qaEliteReward = 0;
+    private float qaTimeReward = 0f;
 
-    [Header("自動觸發設定")]
-    public bool autoTriggerByElite = true;
-    public int triggerEliteValue = 600;
-    private bool missionTriggered = false;
+    Coroutine storyCoroutine;
 
     [Header("獎勵提示 UI")]
     public GameObject rewardPopup;
@@ -93,12 +90,17 @@ public class GrandpaSortGame : MonoBehaviour, ISpecialMiniGame, ISpecialMiniGame
     [Header("結算顯示時間")]
     public float resultShowTime = 4f;
 
-    [Header("Reward Popup")]
-
     [Header("分類題滑出效果")]
-public SituationChoiceAnim sortChoiceAnim;
+    public SituationChoiceAnim sortChoiceAnim;
 
-private bool answerEffectRunning = false;
+    [Header("QA 選項變色")]
+public Image leftOptionImage;
+public Image rightOptionImage;
+
+public Color normalColor = Color.white;
+public Color selectedColor = Color.yellow;
+
+    private bool answerEffectRunning = false;
 
     public GameObject eliteRow;
     public Image eliteIcon;
@@ -107,15 +109,15 @@ private bool answerEffectRunning = false;
     public Image timeIcon;
     public TextMeshProUGUI timeValueText;
 
-    [Header("QA 選項效果")]
-    public Image leftOptionImage;
-    public Image rightOptionImage;
+   
 
     public Color normalOptionColor = Color.white;
-    public Color selectedOptionColor = new Color(1f, 0.85f, 0.3f); // 黃色
-    public Color wrongOptionColor = new Color(1f, 0.4f, 0.4f); // 如果你之後要用紅色
+    public Color selectedOptionColor = new Color(1f, 0.85f, 0.3f);
+    public Color wrongOptionColor = new Color(1f, 0.4f, 0.4f);
 
+    [Header("QA 選項音效")]
     public AudioClip selectSound;
+    [Range(0f, 1f)] public float selectSoundVolume = 1f;
     public float optionEffectTime = 0.4f;
 
     [Header("Reward Popup 第二排")]
@@ -125,291 +127,379 @@ private bool answerEffectRunning = false;
     [Header("分類題音效")]
     public AudioClip correctSound;
     public AudioClip wrongSound;
-    public float sortSoundVolume = 1f;
+    [Range(0f, 1f)] public float sortSoundVolume = 1f;
 
-    [Header("Start Ready Go UI")]
-public GameObject startReadyGroup;   // 整組 Start 圖片 + ReadyGo 文字
-public TMP_Text readyGoText;         // READY / GO 文字
+    [Header("Ready / Go Panel")]
+    public GameObject startPanel;
+    public Image startImage;
+    public TextMeshProUGUI startText;
 
-[Header("Ready Go 時間")]
-public float readyTime = 1f;
-public float goTime = 0.8f;
+    [Header("Ready / Go 圖片")]
+    public Sprite readySprite;
+    public Sprite goSprite;
 
-[Header("Story Video")]
-public VideoPlayer storyVideoPlayer;
-public bool waitStoryVideoEnd = true;
+    [Header("Ready / Go 圖片大小")]
+    public Vector2 readyGoImageSize = new Vector2(500f, 250f);
 
-    
+    public float readyTime = 1f;
+    public float goTime = 0.6f;
 
+    [Header("Story Video")]
+    public VideoPlayer storyVideoPlayer;
+    public bool waitStoryVideoEnd = true;
+
+    [Header("情境音樂控制器")]
+    public SituationBGMController situationBGMController;
+
+    [Header("舊欄位保留：只用來防止短音效拖錯，不負責播放 BGM")]
+    public AudioClip situationBGM;
 
     private bool grandpaQuestionActive = false;
     private bool isChoosing = false;
-    private int currentQAIndex = 0; // 0 = 左邊，1 = 右邊
+    private int currentQAIndex = 0;
+
+    Color rewardTextOriginalColor;
+    Color rewardText2OriginalColor;
+
+    bool hasSavedRewardTextColor = false;
+    bool hasSavedRewardText2Color = false;
+
+    private AudioSource sfxSource;
+
+    // 第七步新增：避免阿公 NPC 重複統計
+    bool grandpaStatsReported = false;
 
     void Start()
     {
+        InitSFXSource();
+
         if (grandpaGamePanel != null)
-        grandpaGamePanel.SetActive(false);
+            grandpaGamePanel.SetActive(false);
 
-    if (storyPanel != null)
-        storyPanel.SetActive(false);
+        if (storyPanel != null)
+            storyPanel.SetActive(false);
 
-    if (gamePanel != null)
-        gamePanel.SetActive(false);
+        if (gamePanel != null)
+            gamePanel.SetActive(false);
 
-    if (resultPanel != null)
-        resultPanel.SetActive(false);
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
 
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
 
-    if (rewardPopup != null)
-    rewardPopup.SetActive(false);
+        if (rewardPopup != null)
+            rewardPopup.SetActive(false);
 
-    if (startReadyGroup != null)
-    startReadyGroup.SetActive(false);
+        if (startPanel != null)
+            startPanel.SetActive(false);
 
-    if (eliteRow != null)
-        eliteRow.SetActive(false);
+        if (startImage != null)
+            startImage.gameObject.SetActive(false);
 
-    if (timeRow != null)
-        timeRow.SetActive(false);
+        if (startText != null)
+            startText.gameObject.SetActive(false);
 
-    if (rewardIcon2 != null)
-    rewardIcon2.gameObject.SetActive(false);
+        if (eliteRow != null)
+            eliteRow.SetActive(false);
 
-    if (rewardText2 != null)
-    rewardText2.gameObject.SetActive(false);
+        if (timeRow != null)
+            timeRow.SetActive(false);
+
+        if (rewardIcon2 != null)
+            rewardIcon2.gameObject.SetActive(false);
+
+        if (rewardText2 != null)
+            rewardText2.gameObject.SetActive(false);
     }
 
-   
-
-  void Update()
-{
-    CheckEliteTrigger();
-
-    // 最後 QA 題目階段：用 A / D 選
-    if (grandpaQuestionActive)
+    void InitSFXSource()
     {
-        CheckGrandpaQuestionInput();
-        return;
+        if (sfxSource == null)
+        {
+            sfxSource = gameObject.AddComponent<AudioSource>();
+            sfxSource.loop = false;
+            sfxSource.playOnAwake = false;
+            sfxSource.spatialBlend = 0f;
+        }
     }
 
-    // 分類遊戲沒在玩，就不跑分類邏輯
-    if (!isPlaying) return;
-
-    timer -= Time.unscaledDeltaTime;
-
-    if (timer <= 0)
+    AudioClip GetSituationBGMClip()
     {
-        timer = 0;
-        EndGame();
-        return;
+        if (situationBGMController != null && situationBGMController.situationBGM != null)
+            return situationBGMController.situationBGM;
+
+        return situationBGM;
     }
 
-    UpdateGameUI();
-
-    if (answerEffectRunning) return;
-
-if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) || InputSimulator.leftDown)
-{
-    InputSimulator.leftDown = false;
-    StartCoroutine(AnswerWithEffect(ItemType.BagItem, true));
-}
-
-if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) || InputSimulator.rightDown)
-{
-    InputSimulator.rightDown = false;
-    StartCoroutine(AnswerWithEffect(ItemType.Fruit, false));
-}
-}
-
-IEnumerator AnswerWithEffect(ItemType answerType, bool chooseLeft)
-{
-    if (!canAnswer) yield break;
-    if (answerEffectRunning) yield break;
-
-    answerEffectRunning = true;
-    canAnswer = false;
-
-    bool isCorrect = currentItem != null && answerType == currentItem.type;
-
-    if (sortChoiceAnim != null)
+    bool IsSameAsSituationBGM(AudioClip clip)
     {
-        if (chooseLeft)
-            yield return StartCoroutine(sortChoiceAnim.PlayLeftAndWait());
+        if (clip == null) return false;
+
+        AudioClip bgmClip = GetSituationBGMClip();
+
+        return bgmClip != null && clip == bgmClip;
+    }
+
+    void Update()
+    {
+        if (grandpaQuestionActive)
+        {
+            CheckGrandpaQuestionInput();
+            return;
+        }
+
+        if (!isPlaying) return;
+
+        timer -= Time.unscaledDeltaTime;
+
+        if (timer <= 0)
+        {
+            timer = 0;
+            EndGame();
+            return;
+        }
+
+        UpdateGameUI();
+
+        if (answerEffectRunning) return;
+
+        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) || InputSimulator.leftDown)
+        {
+            InputSimulator.leftDown = false;
+            StartCoroutine(AnswerWithEffect(ItemType.BagItem, true));
+        }
+
+        if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) || InputSimulator.rightDown)
+        {
+            InputSimulator.rightDown = false;
+            StartCoroutine(AnswerWithEffect(ItemType.Fruit, false));
+        }
+    }
+
+    IEnumerator AnswerWithEffect(ItemType answerType, bool chooseLeft)
+    {
+        if (!canAnswer) yield break;
+        if (answerEffectRunning) yield break;
+
+        answerEffectRunning = true;
+        canAnswer = false;
+
+        bool isCorrect = currentItem != null && answerType == currentItem.type;
+
+        if (sortChoiceAnim != null)
+        {
+            if (chooseLeft)
+                yield return StartCoroutine(sortChoiceAnim.PlayLeftAndWait());
+            else
+                yield return StartCoroutine(sortChoiceAnim.PlayRightAndWait());
+        }
+
+        canAnswer = true;
+        Answer(answerType);
+
+        if (isCorrect)
+        {
+            if (sortChoiceAnim != null)
+                sortChoiceAnim.ResetEffect();
+
+            answerEffectRunning = false;
+        }
+    }
+
+    public void ShowMiniGameScreen()
+    {
+        Debug.Log("【Grandpa】顯示 Story 畫面");
+
+        // 第七步新增：預覽畫面時先重置統計回報狀態
+        grandpaStatsReported = false;
+
+        if (grandpaGamePanel != null)
+        {
+            grandpaGamePanel.SetActive(true);
+            grandpaGamePanel.transform.SetAsLastSibling();
+        }
+
+        if (storyPanel != null)
+        {
+            storyPanel.SetActive(true);
+            storyPanel.transform.SetAsLastSibling();
+        }
+
+        if (gamePanel != null)
+            gamePanel.SetActive(false);
+
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
+
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
+
+        if (rewardPopup != null)
+            rewardPopup.SetActive(false);
+
+        if (startPanel != null)
+            startPanel.SetActive(false);
+
+        isPlaying = false;
+        canAnswer = false;
+
+        if (storyCoroutine != null)
+            StopCoroutine(storyCoroutine);
+
+        storyCoroutine = StartCoroutine(ShowStoryThenReadyGoThenStart());
+    }
+
+    public void OpenGrandpaRules()
+    {
+        if (event3RuleFlow != null)
+        {
+            Debug.Log("【Grandpa】阿公 NPC 登場完成，呼叫 RuleFlow 規則流程");
+            event3RuleFlow.OpenRules();
+        }
         else
-            yield return StartCoroutine(sortChoiceAnim.PlayRightAndWait());
+        {
+            Debug.LogError("【Grandpa】event3RuleFlow 沒有拖！");
+        }
     }
 
-    // 動畫播完後，暫時打開 canAnswer，讓 Answer() 可以執行
-    canAnswer = true;
-    Answer(answerType);
-
-    if (isCorrect)
+    public void StartMiniGame()
     {
+        Debug.Log("【Grandpa】START 後正式開始阿公分類小遊戲");
+
+        // 第七步新增：每次正式開始阿公流程時，重置回報狀態
+        grandpaStatsReported = false;
+
+        if (startPanel != null)
+            startPanel.SetActive(false);
+
+        Time.timeScale = 0f;
+
+        grandpaQuestionActive = false;
+        isChoosing = false;
+
+        if (grandpaGamePanel != null)
+            grandpaGamePanel.SetActive(true);
+
+        if (storyPanel != null)
+            storyPanel.SetActive(false);
+
+        if (gamePanel != null)
+        {
+            gamePanel.SetActive(true);
+            gamePanel.transform.SetAsLastSibling();
+        }
+
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
+
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
+
+        if (rewardPopup != null)
+            rewardPopup.SetActive(false);
+
+        timer = gameTime;
+        totalCount = 0;
+        correctCount = 0;
+        wrongCount = 0;
+
+        gameEliteReward = 0;
+        qaEliteReward = 0;
+        qaTimeReward = 0f;
+
+        isPlaying = true;
+        canAnswer = true;
+
+        ShowNextItem();
+
         if (sortChoiceAnim != null)
             sortChoiceAnim.ResetEffect();
 
-        answerEffectRunning = false;
+        UpdateGameUI();
     }
 
-    // 答錯的話，WrongAnswerDelay() 會處理：
-    // ShowNextItem()
-    // ResetEffect()
-    // canAnswer = true
-    // answerEffectRunning = false
-}
-
-public void ShowMiniGameScreen()
-{
-    Debug.Log("【Grandpa】顯示 Story 畫面");
-
-    if (grandpaGamePanel != null)
+    IEnumerator ShowStoryThenReadyGoThenStart()
     {
-        grandpaGamePanel.SetActive(true);
-        grandpaGamePanel.transform.SetAsLastSibling();
+        if (storyVideoPlayer != null)
+        {
+            storyVideoPlayer.Stop();
+            storyVideoPlayer.time = 0;
+            storyVideoPlayer.Play();
+        }
+
+        if (waitStoryVideoEnd && storyVideoPlayer != null)
+        {
+            while (!storyVideoPlayer.isPrepared)
+                yield return null;
+
+            while (storyVideoPlayer.isPlaying)
+                yield return null;
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(storyShowTime);
+        }
+
+        if (storyPanel != null)
+            storyPanel.SetActive(false);
+
+        if (gamePanel != null)
+        {
+            gamePanel.SetActive(true);
+            gamePanel.transform.SetAsLastSibling();
+        }
+
+        isPlaying = false;
+        canAnswer = false;
+
+        if (startPanel != null)
+        {
+            startPanel.SetActive(true);
+            startPanel.transform.SetAsLastSibling();
+            startPanel.transform.localScale = Vector3.one;
+        }
+
+        if (startImage != null)
+        {
+            startImage.gameObject.SetActive(true);
+            startImage.enabled = true;
+            startImage.sprite = readySprite;
+            startImage.color = Color.white;
+
+            RectTransform imgRt = startImage.GetComponent<RectTransform>();
+            if (imgRt != null)
+                imgRt.sizeDelta = readyGoImageSize;
+        }
+
+        if (startText != null)
+            startText.gameObject.SetActive(false);
+
+        yield return new WaitForSecondsRealtime(readyTime);
+
+        if (startImage != null)
+        {
+            startImage.gameObject.SetActive(true);
+            startImage.enabled = true;
+            startImage.sprite = goSprite;
+            startImage.color = Color.white;
+
+            RectTransform imgRt = startImage.GetComponent<RectTransform>();
+            if (imgRt != null)
+                imgRt.sizeDelta = readyGoImageSize;
+        }
+
+        yield return new WaitForSecondsRealtime(goTime);
+
+        if (startPanel != null)
+        {
+            yield return StartCoroutine(PopStartPanel());
+            startPanel.SetActive(false);
+        }
+
+        StartMiniGame();
     }
 
-    if (storyPanel != null)
-    {
-        storyPanel.SetActive(true);
-        storyPanel.transform.SetAsLastSibling();
-    }
-
-    if (gamePanel != null)
-        gamePanel.SetActive(false);
-
-    if (resultPanel != null)
-        resultPanel.SetActive(false);
-
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
-
-    if (rewardPopup != null)
-        rewardPopup.SetActive(false);
-
-    if (startReadyGroup != null)
-        startReadyGroup.SetActive(false);
-
-    isPlaying = false;
-    canAnswer = false;
-
-    if (storyCoroutine != null)
-        StopCoroutine(storyCoroutine);
-
-    storyCoroutine = StartCoroutine(ShowStoryThenReadyGoThenStart());
-}
-  public void StartMiniGame()
-{
-    Debug.Log("【Grandpa】START 後正式開始阿公分類小遊戲");
-     if (startReadyGroup != null)
-        startReadyGroup.SetActive(false);
-
-
-    Time.timeScale = 0f; 
-
-    grandpaQuestionActive = false;
-    isChoosing = false;
-
-    if (grandpaGamePanel != null)
-        grandpaGamePanel.SetActive(true);
-
-    if (storyPanel != null)
-        storyPanel.SetActive(false);
-
-    if (gamePanel != null)
-    {
-        gamePanel.SetActive(true);
-        gamePanel.transform.SetAsLastSibling();
-    }
-
-    if (resultPanel != null)
-        resultPanel.SetActive(false);
-
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
-
-    if (rewardPopup != null)
-        rewardPopup.SetActive(false);
-
-    timer = gameTime;
-    totalCount = 0;
-    correctCount = 0;
-    wrongCount = 0;
-
-    isPlaying = true;
-    canAnswer = true;
-
-    ShowNextItem();
-
-if (sortChoiceAnim != null)
-    sortChoiceAnim.ResetEffect();
-
-UpdateGameUI();
-}
-
-IEnumerator ShowStoryThenReadyGoThenStart()
-{
-    // 如果有影片，就從頭播放
-    if (storyVideoPlayer != null)
-    {
-        storyVideoPlayer.Stop();
-        storyVideoPlayer.time = 0;
-        storyVideoPlayer.Play();
-    }
-
-    // 等影片播完，或改用 storyShowTime
-    if (waitStoryVideoEnd && storyVideoPlayer != null)
-    {
-        while (!storyVideoPlayer.isPrepared)
-            yield return null;
-
-        while (storyVideoPlayer.isPlaying)
-            yield return null;
-    }
-    else
-    {
-        yield return new WaitForSecondsRealtime(storyShowTime);
-    }
-
-    // 關 story
-    if (storyPanel != null)
-        storyPanel.SetActive(false);
-
-    // 打開遊戲畫面，但還不能玩
-    if (gamePanel != null)
-    {
-        gamePanel.SetActive(true);
-        gamePanel.transform.SetAsLastSibling();
-    }
-
-    isPlaying = false;
-    canAnswer = false;
-
-    if (startReadyGroup != null)
-    {
-        startReadyGroup.SetActive(true);
-        startReadyGroup.transform.SetAsLastSibling();
-    }
-
-    if (readyGoText != null)
-        readyGoText.text = "READY";
-
-    yield return new WaitForSecondsRealtime(readyTime);
-
-    if (readyGoText != null)
-        readyGoText.text = "GO";
-
-    yield return new WaitForSecondsRealtime(goTime);
-
-    if (startReadyGroup != null)
-        startReadyGroup.SetActive(false);
-
-    StartMiniGame();
-}
-
-   
     void ShowNextItem()
     {
         if (items == null || items.Length == 0)
@@ -438,66 +528,73 @@ IEnumerator ShowStoryThenReadyGoThenStart()
         totalCount++;
 
         if (answerType == currentItem.type)
-{
-    correctCount++;
+        {
+            correctCount++;
 
-    PlaySortSound(correctSound);
+            PlaySortSound(correctSound);
 
-    if (correctEffect != null)
-        correctEffect.SetActive(true);
+            if (correctEffect != null)
+                correctEffect.SetActive(true);
 
-    ShowNextItem();
-}
-else
-{
-    wrongCount++;
+            ShowNextItem();
+        }
+        else
+        {
+            wrongCount++;
 
-    PlaySortSound(wrongSound);
+            PlaySortSound(wrongSound);
 
-    if (wrongEffect != null)
-        wrongEffect.SetActive(true);
+            if (wrongEffect != null)
+                wrongEffect.SetActive(true);
 
-    StartCoroutine(WrongAnswerDelay());
-}
+            StartCoroutine(WrongAnswerDelay());
+        }
 
         UpdateGameUI();
     }
 
     void PlaySortSound(AudioClip clip)
-{
-    if (clip == null) return;
+    {
+        if (clip == null)
+        {
+            Debug.LogWarning("【GrandpaSortGame】分類音效 clip 沒有拖");
+            return;
+        }
 
-    if (Camera.main != null)
-    {
-        AudioSource.PlayClipAtPoint(
-            clip,
-            Camera.main.transform.position,
-            sortSoundVolume
-        );
+        InitSFXSource();
+
+        if (IsSameAsSituationBGM(clip))
+        {
+            Debug.LogWarning("【Grandpa Audio】分類音效不可以拖到情境 BGM，已阻止播放，避免背景音樂被分類按鍵重播");
+            return;
+        }
+
+        sfxSource.Stop();
+        sfxSource.clip = clip;
+        sfxSource.volume = sortSoundVolume;
+        sfxSource.loop = false;
+        sfxSource.Play();
+
+        Debug.Log("【GrandpaSortGame】播放分類音效：" + clip.name);
     }
-    else
-    {
-        Debug.LogWarning("【GrandpaSortGame】找不到 Camera.main，音效無法播放");
-    }
-}
 
     IEnumerator WrongAnswerDelay()
-{
-    canAnswer = false;
+    {
+        canAnswer = false;
 
-    yield return new WaitForSecondsRealtime(wrongDelay);
+        yield return new WaitForSecondsRealtime(wrongDelay);
 
-    if (wrongEffect != null)
-        wrongEffect.SetActive(false);
+        if (wrongEffect != null)
+            wrongEffect.SetActive(false);
 
-    ShowNextItem();
+        ShowNextItem();
 
-    if (sortChoiceAnim != null)
-        sortChoiceAnim.ResetEffect();
+        if (sortChoiceAnim != null)
+            sortChoiceAnim.ResetEffect();
 
-    canAnswer = true;
-    answerEffectRunning = false;
-}
+        canAnswer = true;
+        answerEffectRunning = false;
+    }
 
     void UpdateGameUI()
     {
@@ -508,133 +605,117 @@ else
             doneCountText.text = "已作答: " + totalCount.ToString() + " 題";
     }
 
-    
-
     void EndGame()
     {
-         isPlaying = false;
-    canAnswer = false;
+        isPlaying = false;
+        canAnswer = false;
 
-    if (gamePanel != null)
-        gamePanel.SetActive(false);
+        if (gamePanel != null)
+            gamePanel.SetActive(false);
 
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
 
-    if (resultPanel != null)
-        resultPanel.SetActive(true);
+        if (resultPanel != null)
+            resultPanel.SetActive(true);
 
-    int finalScore = correctCount - (wrongCount * wrongPenalty);
+        int correctScore = correctCount * scorePerCorrect;
+        int wrongMinusScore = wrongCount * wrongPenalty;
 
-if (finalScore < 0)
-    finalScore = 0;
+        int finalScore = correctScore - wrongMinusScore;
 
-gameEliteReward = (finalScore / 5) * rewardPerFiveCorrect;
+        if (finalScore < 0)
+            finalScore = 0;
 
-    if (totalText != null)
-        totalText.text = "答題數: " + totalCount;
+        gameEliteReward = finalScore;
 
-    if (correctText != null)
-        correctText.text = "正確題數: " + correctCount;
+        if (totalText != null)
+            totalText.text = "答題數: " + totalCount;
 
-   if (wrongText != null)
-    wrongText.text = "錯誤題數: " + wrongCount + "(-" + (wrongCount * wrongPenalty).ToString() + ")";
+        if (correctText != null)
+            correctText.text = "正確題數: " + correctCount;
 
-if (eliteRewardText != null)
-    eliteRewardText.text = "獲得菁英值: +" + gameEliteReward;
+        if (wrongText != null)
+            wrongText.text = "錯誤題數: " + wrongCount + "(-" + (wrongCount * wrongPenalty).ToString() + ")";
 
+        if (eliteRewardText != null)
+            eliteRewardText.text = "獲得菁英值: +" + gameEliteReward;
 
-        
-    // // 結算時才加菁英值
-    // if (GameManager2.instance != null && GameManager2.instance.eliteSystem != null)
-    // {
-    //     GameManager2.instance.eliteSystem.AddElite(eliteReward);
-    // }
-
-    // 顯示結算 4 秒後自動關閉，繼續遊戲
-    StartCoroutine(HideResultAndShowQuestion());
+        StartCoroutine(HideResultAndShowQuestion());
     }
 
-    
-
-   IEnumerator HideResultAndShowQuestion()
-{
- yield return new WaitForSecondsRealtime(resultShowTime);
-
-    // 關掉第三關分類遊戲畫面
-    if (gamePanel != null)
-        gamePanel.SetActive(false);
-
-    // 關掉結算畫面
-    if (resultPanel != null)
-        resultPanel.SetActive(false);
-
-    // 開啟最後 QA
-    if (grandpaQuestionPanel != null)
+    IEnumerator HideResultAndShowQuestion()
     {
-        grandpaQuestionPanel.SetActive(true);
-        grandpaQuestionPanel.transform.SetAsLastSibling();
+        yield return new WaitForSecondsRealtime(resultShowTime);
+
+        if (gamePanel != null)
+            gamePanel.SetActive(false);
+
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
+
+        if (grandpaQuestionPanel != null)
+        {
+            grandpaQuestionPanel.SetActive(true);
+            grandpaQuestionPanel.transform.SetAsLastSibling();
+        }
+
+        ResetQAOptionColor();
+
+        grandpaQuestionActive = true;
+        isChoosing = false;
+
+       
+        InputSimulator.leftDown = false;
+        InputSimulator.rightDown = false;
+        InputSimulator.blockUntilRelease = true;
     }
-
-    ResetQAOptionColor();
-
-    // 重點：進入最後 QA 狀態
-    grandpaQuestionActive = true;
-    isChoosing = false;
-
-    currentQAIndex = 0;
-UpdateQASelection();
-
-InputSimulator.leftDown = false;
-InputSimulator.rightDown = false;
-InputSimulator.blockUntilRelease = true;
-}
 
     public void CloseGrandpaGame()
-{
-    grandpaQuestionActive = false;
-    isChoosing = false;
-    isPlaying = false;
-    canAnswer = false;
-
-    if (grandpaGamePanel != null)
-        grandpaGamePanel.SetActive(false);
-
-    if (storyPanel != null)
-        storyPanel.SetActive(false);
-
-    if (gamePanel != null)
-        gamePanel.SetActive(false);
-
-    if (resultPanel != null)
-        resultPanel.SetActive(false);
-
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
-
-    if (rewardPopup != null)
-        rewardPopup.SetActive(false);
-
-    if (rewardIcon2 != null)
-        rewardIcon2.gameObject.SetActive(false);
-
-    if (rewardText2 != null)
-        rewardText2.gameObject.SetActive(false);
-
-    if (event3RuleFlow != null)
     {
-        event3RuleFlow.CloseSpecialUIOnly();
+        grandpaQuestionActive = false;
+        isChoosing = false;
+        isPlaying = false;
+        canAnswer = false;
+
+        if (grandpaGamePanel != null)
+            grandpaGamePanel.SetActive(false);
+
+        if (storyPanel != null)
+            storyPanel.SetActive(false);
+
+        if (gamePanel != null)
+            gamePanel.SetActive(false);
+
+        if (resultPanel != null)
+            resultPanel.SetActive(false);
+
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
+
+        if (rewardPopup != null)
+            rewardPopup.SetActive(false);
+
+        if (rewardIcon2 != null)
+            rewardIcon2.gameObject.SetActive(false);
+
+        if (rewardText2 != null)
+            rewardText2.gameObject.SetActive(false);
+
+        if (event3RuleFlow != null)
+        {
+            event3RuleFlow.CloseSpecialUIOnly();
+        }
+
+        Time.timeScale = 1f;
+
+        if (GameManager2.instance != null && GameManager2.instance.timerSystem != null)
+        {
+            GameManager2.instance.timerSystem.ResumeTimer();
+        }
     }
 
-    Time.timeScale = 1f;
-
-    if (GameManager2.instance != null && GameManager2.instance.timerSystem != null)
-    {
-        GameManager2.instance.timerSystem.ResumeTimer();
-    }
-}
-
-    void CheckGrandpaQuestionInput()
+   void CheckGrandpaQuestionInput()
 {
     if (isChoosing) return;
 
@@ -646,245 +727,355 @@ InputSimulator.blockUntilRelease = true;
             return;
     }
 
-    // A：切換選項
+    // 左鍵 / A / 左方向鍵：直接選左邊
     if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow) || InputSimulator.leftDown)
     {
         InputSimulator.leftDown = false;
-
-        currentQAIndex++;
-
-        if (currentQAIndex > 1)
-            currentQAIndex = 0;
-
-        UpdateQASelection();
+        StartCoroutine(ChooseGrandpaWithColor(true));
     }
 
-    // D：確認選項
+    // 右鍵 / D / 右方向鍵：直接選右邊
     if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow) || InputSimulator.rightDown)
     {
         InputSimulator.rightDown = false;
-
-        if (currentQAIndex == 0)
-            ChooseLeft();
-        else
-            ChooseRight();
+        StartCoroutine(ChooseGrandpaWithColor(false));
     }
 }
 
-void UpdateQASelection()
+IEnumerator ChooseGrandpaWithColor(bool chooseLeft)
 {
-    if (leftOptionImage != null)
-        leftOptionImage.color = (currentQAIndex == 0) ? selectedOptionColor : normalOptionColor;
-
-    if (rightOptionImage != null)
-        rightOptionImage.color = (currentQAIndex == 1) ? selectedOptionColor : normalOptionColor;
-}
-
-
-    public void ChooseLeft()
-{
-     if (isChoosing) return;
     isChoosing = true;
+    grandpaQuestionActive = false;
 
-    qaEliteReward = 150;
-    qaTimeReward = 0f;
-
-    StartCoroutine(ChooseEffectThenReward(true));
-}
-
-public void ChooseRight()
-{
-     if (isChoosing) return;
-    isChoosing = true;
-
-    qaEliteReward = 0;
-    qaTimeReward = 100f;
-
-    StartCoroutine(ChooseEffectThenReward(false));
-}
-
-void ResetQAOptionColor()
-{
-    if (leftOptionImage != null)
-        leftOptionImage.color = normalOptionColor;
-
-    if (rightOptionImage != null)
-        rightOptionImage.color = normalOptionColor;
-}
-
-IEnumerator ChooseEffectThenReward(bool chooseLeft)
-{
     ResetQAOptionColor();
 
     if (chooseLeft)
     {
+        currentQAIndex = 0;
+
         if (leftOptionImage != null)
             leftOptionImage.color = selectedOptionColor;
+
+        qaEliteReward = 150;
+        qaTimeReward = 0f;
     }
     else
     {
+        currentQAIndex = 1;
+
         if (rightOptionImage != null)
             rightOptionImage.color = selectedOptionColor;
+
+        qaEliteReward = 0;
+        qaTimeReward = 100f;
     }
 
-    if (selectSound != null && Camera.main != null)
-    {
-        AudioSource.PlayClipAtPoint(selectSound, Camera.main.transform.position);
-    }
+    PlaySelectSound();
 
     yield return new WaitForSecondsRealtime(optionEffectTime);
 
     StartCoroutine(ApplyTotalRewardThenResume());
 }
 
-   void CheckEliteTrigger()
-{
-    if (!autoTriggerByElite) return;
-    if (missionTriggered) return;
-    if (isPlaying) return;
-
-    if (GameManager2.instance == null) return;
-    if (GameManager2.instance.eliteSystem == null) return;
-
-  if (GameManager2.instance.eliteSystem.eliteValue >= triggerEliteValue)
-{
-    missionTriggered = true;
-
-    if (event3RuleFlow != null)
+    void UpdateQASelection()
     {
-        Debug.Log("【Grandpa】菁英值達標，呼叫 RuleFlow 規則流程");
-        event3RuleFlow.OpenRules();
-    }
-    else
-    {
-        Debug.LogError("【Grandpa】event3RuleFlow 沒有拖！");
-    }
-}
-}
+        if (leftOptionImage != null)
+            leftOptionImage.color = (currentQAIndex == 0) ? selectedOptionColor : normalOptionColor;
 
-IEnumerator ApplyTotalRewardThenResume()
-{
-    grandpaQuestionActive = false;
-
-    if (grandpaQuestionPanel != null)
-        grandpaQuestionPanel.SetActive(false);
-
-    int totalEliteReward = gameEliteReward + qaEliteReward;
-
-    // 先抓「加獎勵前」的遊戲倒數時間
-    float currentGameTime = 0f;
-
-    if (GameManager2.instance != null && GameManager2.instance.timerSystem != null)
-    {
-        currentGameTime = GameManager2.instance.timerSystem.currentTime;
+        if (rightOptionImage != null)
+            rightOptionImage.color = (currentQAIndex == 1) ? selectedOptionColor : normalOptionColor;
     }
 
-    // 顯示 RewardPopup 外殼
-    if (rewardPopup != null)
+    public void ChooseLeft()
     {
-        rewardPopup.SetActive(true);
-        rewardPopup.transform.SetAsLastSibling();
+        if (isChoosing) return;
+        isChoosing = true;
+
+        qaEliteReward = 150;
+        qaTimeReward = 0f;
+
+        StartCoroutine(ChooseEffectThenReward(true));
     }
 
-    // 先全部隱藏，避免殘留
-    if (eliteRow != null)
-        eliteRow.SetActive(false);
-
-    if (timeRow != null)
-        timeRow.SetActive(false);
-
-    if (eliteIcon != null)
-        eliteIcon.gameObject.SetActive(false);
-
-    if (eliteValueText != null)
-        eliteValueText.gameObject.SetActive(false);
-
-    if (timeIcon != null)
-        timeIcon.gameObject.SetActive(false);
-
-    if (timeValueText != null)
-        timeValueText.gameObject.SetActive(false);
-
-    // 顯示菁英值列
-    if (totalEliteReward > 0)
+    public void ChooseRight()
     {
-        if (eliteRow != null)
-            eliteRow.SetActive(true);
+        if (isChoosing) return;
+        isChoosing = true;
 
-        if (eliteIcon != null)
+        qaEliteReward = 0;
+        qaTimeReward = 100f;
+
+        StartCoroutine(ChooseEffectThenReward(false));
+    }
+
+    void ResetQAOptionColor()
+    {
+        if (leftOptionImage != null)
+            leftOptionImage.color = normalOptionColor;
+
+        if (rightOptionImage != null)
+            rightOptionImage.color = normalOptionColor;
+    }
+
+    IEnumerator ChooseEffectThenReward(bool chooseLeft)
+    {
+        ResetQAOptionColor();
+
+        if (chooseLeft)
         {
-            eliteIcon.gameObject.SetActive(true);
-            eliteIcon.sprite = eliteSprite;
+            if (leftOptionImage != null)
+                leftOptionImage.color = selectedOptionColor;
+        }
+        else
+        {
+            if (rightOptionImage != null)
+                rightOptionImage.color = selectedOptionColor;
         }
 
-        if (eliteValueText != null)
-        {
-            eliteValueText.gameObject.SetActive(true);
-            eliteValueText.text = "+" + totalEliteReward;
-        }
+        PlaySelectSound();
+
+        yield return new WaitForSecondsRealtime(optionEffectTime);
+
+        StartCoroutine(ApplyTotalRewardThenResume());
     }
 
-    // 顯示時間列：同一排顯示「剩餘倒數時間 + 獎勵時間」
-    if (qaTimeReward > 0)
+    void PlaySelectSound()
     {
-        if (timeRow != null)
-            timeRow.SetActive(true);
+        if (selectSound == null) return;
 
-        if (timeIcon != null)
+        InitSFXSource();
+
+        if (IsSameAsSituationBGM(selectSound))
         {
-            timeIcon.gameObject.SetActive(true);
-            timeIcon.sprite = timeSprite;
+            Debug.LogWarning("【Grandpa Audio】Select Sound 不可以拖到情境 BGM，已阻止播放，避免背景音樂被 QA 按鍵重播");
+            return;
         }
 
-        if (timeValueText != null)
-        {
-            timeValueText.gameObject.SetActive(true);
-
-            int currentSeconds = Mathf.CeilToInt(currentGameTime);
-            int rewardSeconds = Mathf.CeilToInt(qaTimeReward);
-
-            // +獎勵時間用金色 #FFD50D
-            timeValueText.text = currentSeconds +
-                                 "<color=#FFD50D>+" + rewardSeconds + " 秒</color>";
-        }
+        sfxSource.Stop();
+        sfxSource.clip = selectSound;
+        sfxSource.volume = selectSoundVolume;
+        sfxSource.loop = false;
+        sfxSource.Play();
     }
 
-   yield return new WaitForSecondsRealtime(popupShowTime);
-
-// 顯示完結算卡後，才真正加菁英值
-// 顯示完結算卡後，才真正加菁英值
-if (totalEliteReward > 0 &&
-    GameManager2.instance != null &&
-    GameManager2.instance.eliteSystem != null)
-{
-    GameManager2.instance.eliteSystem.AddElite(totalEliteReward);
-}
-
-// 第三關結束後，才處理主遊戲倒數
-if (GameManager2.instance != null && GameManager2.instance.timerSystem != null)
-{
-    // 第三關本身花掉的時間，例如 20 秒
-    GameManager2.instance.timerSystem.AddTime(-gameTime);
-
-    // QA 如果有時間獎勵，再加回去
-    if (qaTimeReward > 0)
+    IEnumerator ApplyTotalRewardThenResume()
     {
-        GameManager2.instance.timerSystem.AddTime(qaTimeReward);
+        grandpaQuestionActive = false;
+
+        if (grandpaQuestionPanel != null)
+            grandpaQuestionPanel.SetActive(false);
+
+        StopSituationBGMOnly();
+
+        int totalEliteReward = gameEliteReward + qaEliteReward;
+
+        if (rewardPopup != null)
+        {
+            rewardPopup.SetActive(true);
+            rewardPopup.transform.SetAsLastSibling();
+        }
+
+        if (rewardIcon != null)
+        {
+            rewardIcon.gameObject.SetActive(true);
+            rewardIcon.enabled = true;
+            rewardIcon.sprite = eliteSprite;
+        }
+
+        if (rewardText != null)
+        {
+            rewardText.gameObject.SetActive(true);
+
+            if (!hasSavedRewardTextColor)
+            {
+                rewardTextOriginalColor = rewardText.color;
+                hasSavedRewardTextColor = true;
+            }
+
+            if (totalEliteReward > 0)
+            {
+                rewardText.text = "+" + totalEliteReward;
+                rewardText.color = rewardTextOriginalColor;
+            }
+            else
+            {
+                rewardText.text = "--";
+                rewardText.color = Color.gray;
+            }
+        }
+
+        if (rewardIcon2 != null)
+        {
+            rewardIcon2.gameObject.SetActive(true);
+            rewardIcon2.enabled = true;
+            rewardIcon2.sprite = timeSprite;
+        }
+
+        if (rewardText2 != null)
+        {
+            rewardText2.gameObject.SetActive(true);
+
+            if (!hasSavedRewardText2Color)
+            {
+                rewardText2OriginalColor = rewardText2.color;
+                hasSavedRewardText2Color = true;
+            }
+
+            if (qaTimeReward > 0)
+            {
+                rewardText2.text = "+" + Mathf.CeilToInt(qaTimeReward);
+                rewardText2.color = rewardText2OriginalColor;
+            }
+            else
+            {
+                rewardText2.text = "--";
+                rewardText2.color = Color.gray;
+            }
+        }
+
+        yield return new WaitForSecondsRealtime(popupShowTime);
+
+        if (totalEliteReward > 0 &&
+            GameManager2.instance != null &&
+            GameManager2.instance.eliteSystem != null)
+        {
+            GameManager2.instance.eliteSystem.AddElite(totalEliteReward);
+        }
+
+        if (GameManager2.instance != null && GameManager2.instance.timerSystem != null)
+        {
+            GameManager2.instance.timerSystem.AddTime(-gameTime);
+
+            if (qaTimeReward > 0)
+                GameManager2.instance.timerSystem.AddTime(qaTimeReward);
+        }
+
+        if (rewardPopup != null)
+            rewardPopup.SetActive(false);
+
+        ResumeMainBGMOnly();
+
+        // 第七步新增：
+        // 阿公 NPC 整個流程完成後，回報 Level2StatsManager
+        ReportGrandpaClearedToStats();
+
+        if (NPCUnlockUI.instance != null)
+        {
+            NPCUnlockUI.instance.UnlockGrandpa();
+        }
+
+        CloseGrandpaGame();
+
+        if (GameManager2.instance != null &&
+            GameManager2.instance.timerSystem != null &&
+            GameManager2.instance.timerSystem.currentTime <= 0f)
+        {
+            Debug.Log("【Grandpa】加完獎勵後倒數仍然歸零，結束整個遊戲");
+            GameManager2.instance.TimeUpCheckResult();
+        }
     }
-}
 
-if (rewardPopup != null)
-    rewardPopup.SetActive(false);
+    // 第七步新增：阿公 NPC 通關統計
+    void ReportGrandpaClearedToStats()
+    {
+        if (grandpaStatsReported) return;
 
-CloseGrandpaGame();
+        grandpaStatsReported = true;
 
-// 加完獎勵後，最後才判斷是否時間歸零
-if (GameManager2.instance != null &&
-    GameManager2.instance.timerSystem != null &&
-    GameManager2.instance.timerSystem.currentTime <= 0f)
-{
-    Debug.Log("【Grandpa】加完獎勵後倒數仍然歸零，結束整個遊戲");
-    GameManager2.instance.TimeUpCheckResult();
-}
-}
+        if (Level2StatsManager.instance != null)
+        {
+            Level2StatsManager.instance.SetNPCCleared("grandpa");
+            Debug.Log("【Grandpa】已回報第二關統計：阿公 NPC 通關");
+        }
+        else
+        {
+            Debug.LogWarning("【Grandpa】找不到 Level2StatsManager，無法回報阿公 NPC 通關");
+        }
+    }
+
+    IEnumerator PopStartPanel()
+    {
+        if (startPanel == null)
+            yield break;
+
+        RectTransform rt = startPanel.GetComponent<RectTransform>();
+
+        if (rt == null)
+            yield break;
+
+        float duration = 0.2f;
+        float timer = 0f;
+
+        Vector3 startScale = Vector3.one;
+        Vector3 popScale = Vector3.one * 1.15f;
+
+        while (timer < duration)
+        {
+            timer += Time.unscaledDeltaTime;
+            float t = timer / duration;
+
+            rt.localScale = Vector3.Lerp(startScale, popScale, t);
+
+            yield return null;
+        }
+
+        timer = 0f;
+
+        while (timer < duration)
+        {
+            timer += Time.unscaledDeltaTime;
+            float t = timer / duration;
+
+            rt.localScale = Vector3.Lerp(popScale, Vector3.zero, t);
+
+            yield return null;
+        }
+
+        rt.localScale = Vector3.one;
+    }
+
+    public void PlaySituationBGM()
+    {
+        if (situationBGMController != null)
+        {
+            situationBGMController.Play();
+        }
+        else
+        {
+            Debug.LogWarning("【Grandpa BGM】situationBGMController 沒有拖，請把 GrandpaSituationBGM 拖進來");
+        }
+    }
+
+    public void StopSituationBGMOnly()
+    {
+        if (situationBGMController != null)
+        {
+            situationBGMController.StopOnly();
+        }
+        else
+        {
+            Debug.LogWarning("【Grandpa BGM】situationBGMController 沒有拖，無法停止情境三音樂");
+        }
+    }
+
+    public void ResumeMainBGMOnly()
+    {
+        if (Level2BGMManager.instance != null)
+        {
+            Level2BGMManager.instance.ResumeMainBGM();
+            Debug.Log("【Grandpa BGM】Reward 結束，恢復第二關原背景樂");
+        }
+    }
+
+    public void StopSituationBGMAndResumeMainBGM()
+    {
+        if (situationBGMController != null)
+        {
+            situationBGMController.StopAndResumeMainBGM();
+        }
+        else
+        {
+            Debug.LogWarning("【Grandpa BGM】situationBGMController 沒有拖，無法停止情境三音樂並恢復主背景樂");
+        }
+    }
 }

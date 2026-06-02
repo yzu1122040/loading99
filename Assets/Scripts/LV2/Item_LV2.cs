@@ -55,7 +55,7 @@ public class Item_Level2 : MonoBehaviour
                 GameManager2.instance.eliteSystem.AddElite(eliteValue);
 
             if (GameManager2.instance.timerSystem != null)
-                GameManager2.instance.timerSystem.AddTime(2f);
+                GameManager2.instance.timerSystem.AddTime(timeValue);
 
             PlayStarEffect();
             PlaySound(eatSound);

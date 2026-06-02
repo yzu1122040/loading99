@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using System.Collections;
 
 public class PlayerVisual : MonoBehaviour
@@ -8,10 +9,12 @@ public class PlayerVisual : MonoBehaviour
     [Header("男生角色圖片")]
     public GameObject boyNormalObject;
     public GameObject boyStunObject;
+    public GameObject boyFlatObject;
 
     [Header("女生角色圖片")]
     public GameObject girlNormalObject;
     public GameObject girlStunObject;
+    public GameObject girlFlatObject;
 
     [Header("預設性別")]
     public string defaultGender = "男";
@@ -24,15 +27,15 @@ public class PlayerVisual : MonoBehaviour
     }
 
     void Start()
-{
-    StartCoroutine(DelayShowNormal());
-}
+    {
+        StartCoroutine(DelayShowNormal());
+    }
 
-  IEnumerator DelayShowNormal()
-{
-    yield return new WaitForSecondsRealtime(0.1f);
-    ShowNormal();
-}
+    IEnumerator DelayShowNormal()
+    {
+        yield return new WaitForSecondsRealtime(0.1f);
+        ShowNormal();
+    }
 
     void HideAllCharacters()
     {
@@ -42,44 +45,50 @@ public class PlayerVisual : MonoBehaviour
         {
             sr.enabled = false;
         }
+
+        Image[] allImages = GetComponentsInChildren<Image>(true);
+
+        foreach (Image img in allImages)
+        {
+            img.enabled = false;
+        }
     }
 
-  string GetGender()
-{
-    string gender = IdentityData.finalGender;
-
-    if (!string.IsNullOrEmpty(gender))
+    string GetGender()
     {
-        return gender.Trim();
+        string gender = IdentityData.finalGender;
+
+        if (!string.IsNullOrEmpty(gender))
+        {
+            return gender.Trim();
+        }
+
+        return defaultGender;
     }
 
-    return defaultGender;
-}
-
-   public void ShowNormal()
-{
-    string gender = GetGender();
-
-    HideAllCharacters();
-
-
-    if (gender == "女")
+    public void ShowNormal()
     {
-        currentObject = girlNormalObject;
-    }
-    else
-    {
-        currentObject = boyNormalObject;
-    }
+        HideAllCharacters();
 
-    ShowObject(currentObject);
-}
+        string gender = GetGender();
+
+        if (gender == "女")
+        {
+            currentObject = girlNormalObject;
+        }
+        else
+        {
+            currentObject = boyNormalObject;
+        }
+
+        ShowObject(currentObject);
+    }
 
     public void ShowStun()
     {
-        string gender = GetGender();
-
         HideAllCharacters();
+
+        string gender = GetGender();
 
         if (gender == "女")
         {
@@ -93,14 +102,32 @@ public class PlayerVisual : MonoBehaviour
         ShowObject(currentObject);
     }
 
+    public void ShowFlat()
+    {
+        HideAllCharacters();
+
+        string gender = GetGender();
+
+        if (gender == "女")
+        {
+            currentObject = girlFlatObject;
+        }
+        else
+        {
+            currentObject = boyFlatObject;
+        }
+
+        ShowObject(currentObject);
+    }
+
     void ShowObject(GameObject obj)
     {
         if (obj == null)
         {
+            Debug.LogWarning("PlayerVisual：沒有拖指定的角色圖片物件");
             return;
         }
 
-        // 先把自己跟父物件都打開，避免父層關掉導致看不到
         Transform t = obj.transform;
         while (t != null)
         {
@@ -114,9 +141,7 @@ public class PlayerVisual : MonoBehaviour
             t = t.parent;
         }
 
-        // 只打開這個目標物件底下的 SpriteRenderer
         SpriteRenderer[] renderers = obj.GetComponentsInChildren<SpriteRenderer>(true);
-
 
         foreach (SpriteRenderer sr in renderers)
         {
@@ -125,8 +150,17 @@ public class PlayerVisual : MonoBehaviour
             Color c = sr.color;
             c.a = 1f;
             sr.color = c;
+        }
 
-            Debug.Log("已打開 SpriteRenderer：" + sr.gameObject.name);
+        Image[] images = obj.GetComponentsInChildren<Image>(true);
+
+        foreach (Image img in images)
+        {
+            img.enabled = true;
+
+            Color c = img.color;
+            c.a = 1f;
+            img.color = c;
         }
     }
 
@@ -141,6 +175,15 @@ public class PlayerVisual : MonoBehaviour
             Color c = sr.color;
             c.a = alpha;
             sr.color = c;
+        }
+
+        Image[] images = currentObject.GetComponentsInChildren<Image>(true);
+
+        foreach (Image img in images)
+        {
+            Color c = img.color;
+            c.a = alpha;
+            img.color = c;
         }
     }
 

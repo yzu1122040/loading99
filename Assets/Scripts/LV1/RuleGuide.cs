@@ -82,7 +82,7 @@ public class Level2RuleGuide : MonoBehaviour
         UpdateButtonDisplay();
     }
 
-    void Update()
+     void Update()
     {
         if (finished) return;
 

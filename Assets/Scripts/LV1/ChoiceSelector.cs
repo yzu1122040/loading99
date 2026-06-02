@@ -28,7 +28,6 @@ public class ChoiceSelector : MonoBehaviour
     private AudioSource audioSource;
     private int currentIndex = 0;
     private bool hasConfirmed = false;
-    
 
     void Awake()
     {
@@ -40,7 +39,7 @@ public class ChoiceSelector : MonoBehaviour
         audioSource.playOnAwake = false;
     }
 
-    void OnEnable()
+     void OnEnable()
 {
     currentIndex = 0;
     hasConfirmed = false;
@@ -53,11 +52,11 @@ public class ChoiceSelector : MonoBehaviour
 }
 
     void Update()
-{
-    if (hasConfirmed) return;
-    if (choices == null || choices.Length == 0) return;
+    {
+        if (hasConfirmed) return;
+        if (choices == null || choices.Length == 0) return;
 
-    if (InputSimulator.blockUntilRelease)
+       if (InputSimulator.blockUntilRelease)
     {
         if (!InputSimulator.leftPressed && !InputSimulator.rightPressed)
         {
@@ -99,7 +98,7 @@ public class ChoiceSelector : MonoBehaviour
 
         StartCoroutine(ConfirmAfterSound());
     }
-}
+    }
 
     void AddFamilyPoint()
     {

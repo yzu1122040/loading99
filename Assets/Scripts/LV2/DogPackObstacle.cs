@@ -5,8 +5,15 @@ public class DogPackObstacle : MonoBehaviour
     [Header("撞到野狗扣菁英值")]
     public int elitePenalty = 20;
 
-    [Header("音效")]
-    public AudioClip hitSound;
+    [Header("撞到狗時的踩扁音效")]
+    public AudioClip flatSound;
+
+    [Header("踩扁音效音量")]
+    [Range(0f, 1f)]
+    public float flatVolume = 1f;
+
+    [Header("踩扁音效放大倍率")]
+    public float flatVolumeScale = 3f;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -17,52 +24,39 @@ public class DogPackObstacle : MonoBehaviour
         PlayerStatus status = other.GetComponent<PlayerStatus>();
 
         if (status == null)
-        {
             status = other.GetComponentInParent<PlayerStatus>();
-        }
 
         if (status == null) return;
 
-        // 菁英家庭技能期間：不暈眩、不扣菁英值、不播撞擊音效
         if (FamilySkillManager.ignoreObstacle)
         {
-            Debug.Log("菁英家庭技能中：無視野狗障礙");
             Destroy(gameObject);
             return;
         }
 
-        if (status.isInvincible)
-        {
-            return;
-        }
+        if (status.isInvincible) return;
 
-        // 撞到野狗：暈眩
-        status.HitConstruction();
+        status.HitDog();
 
-        // 撞到野狗：扣菁英值
         if (GameManager2.instance.eliteSystem != null)
-        {
             GameManager2.instance.eliteSystem.ReduceElite(elitePenalty);
-        }
 
-        PlaySound(hitSound);
+        PlaySound(flatSound, flatVolume, flatVolumeScale);
 
         Destroy(gameObject);
     }
 
-    void PlaySound(AudioClip clip)
+    void PlaySound(AudioClip clip, float volume, float volumeScale)
     {
-        if (clip != null)
-        {
-            GameObject temp = new GameObject("TempAudio");
-            AudioSource audio = temp.AddComponent<AudioSource>();
+        if (clip == null) return;
 
-            audio.clip = clip;
-            audio.volume = 0.8f;
-            audio.spatialBlend = 0f;
-            audio.Play();
+        GameObject temp = new GameObject("TempFlatSound");
+        AudioSource audio = temp.AddComponent<AudioSource>();
 
-            Destroy(temp, clip.length);
-        }
+        audio.spatialBlend = 0f;
+        audio.volume = volume;
+        audio.PlayOneShot(clip, volumeScale);
+
+        Destroy(temp, clip.length + 0.5f);
     }
 }

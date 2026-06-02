@@ -10,8 +10,6 @@ public class PlayerStatus : MonoBehaviour
     public float invincibleTime = 3f;
     public float blinkInterval = 0.15f;
 
-   
-
     public bool isStunned = false;
     public bool isInvincible = false;
 
@@ -28,62 +26,72 @@ public class PlayerStatus : MonoBehaviour
         SetAlpha(1f);
     }
 
+    // 撞到施工區：暈倒
     public void HitConstruction()
     {
         if (isStunned || isInvincible) return;
 
-        StartCoroutine(HitRoutine());
+        StartCoroutine(HitRoutine(false));
     }
 
-  IEnumerator HitRoutine()
-{
-    isStunned = true;
-    isInvincible = true;
-    stopItemMove = true;
-
-    if (PlayerVisual.instance != null)
+    // 撞到狗狗：壓扁
+    public void HitDog()
     {
-        PlayerVisual.instance.ShowStun();
+        if (isStunned || isInvincible) return;
 
-        Transform visual = PlayerVisual.instance.GetCurrentVisualTransform();
-       
+        StartCoroutine(HitRoutine(true));
     }
 
-    yield return new WaitForSeconds(stunTime);
-
-    if (PlayerVisual.instance != null)
+    IEnumerator HitRoutine(bool useFlatImage)
     {
-        PlayerVisual.instance.ShowNormal();
+        isStunned = true;
+        isInvincible = true;
+        stopItemMove = true;
 
-        Transform visual = PlayerVisual.instance.GetCurrentVisualTransform();
-        
-    }
+        if (PlayerVisual.instance != null)
+        {
+            if (useFlatImage)
+            {
+                PlayerVisual.instance.ShowFlat();
+            }
+            else
+            {
+                PlayerVisual.instance.ShowStun();
+            }
+        }
 
-    isStunned = false;
-    stopItemMove = false;
+        yield return new WaitForSeconds(stunTime);
 
-    float timer = 0f;
+        if (PlayerVisual.instance != null)
+        {
+            PlayerVisual.instance.ShowNormal();
+        }
 
-    while (timer < invincibleTime)
-    {
-        SetAlpha(0.25f);
-        yield return new WaitForSeconds(blinkInterval);
+        isStunned = false;
+        stopItemMove = false;
+
+        float timer = 0f;
+
+        while (timer < invincibleTime)
+        {
+            SetAlpha(0.25f);
+            yield return new WaitForSeconds(blinkInterval);
+
+            SetAlpha(1f);
+            yield return new WaitForSeconds(blinkInterval);
+
+            timer += blinkInterval * 2f;
+        }
 
         SetAlpha(1f);
-        yield return new WaitForSeconds(blinkInterval);
-
-        timer += blinkInterval * 2f;
+        isInvincible = false;
     }
 
-    SetAlpha(1f);
-    isInvincible = false;
-}
-
- void SetAlpha(float alpha)
-{
-    if (PlayerVisual.instance != null)
+    void SetAlpha(float alpha)
     {
-        PlayerVisual.instance.SetAlpha(alpha);
+        if (PlayerVisual.instance != null)
+        {
+            PlayerVisual.instance.SetAlpha(alpha);
+        }
     }
-}
 }

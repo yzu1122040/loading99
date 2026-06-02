@@ -9,56 +9,61 @@ public class StressSystem2 : MonoBehaviour
     [Header("技能發動壓力值")]
     public float skillReadyStress = 100f;
 
+    [Header("階段門檻")]
+    public float greenStress = 25f;
+    public float yellowStress = 60f;
+    public float redStress = 100f;
+
     [Header("壓力增加速度")]
     public float stressIncreaseSpeed = 3f;
 
-    [Header("UI")]
+    [Header("UI 數字")]
     public Text stressText;
 
-    // 用來控制放大縮小
-    public RectTransform stressIcon;
+    [Header("四階段 UI")]
+    public GameObject emptyUI;
+    public GameObject greenUI;
+    public GameObject yellowUI;
+    public GameObject redUI;
 
-    // 用來換圖片
-    public Image stressIconImage;
-
-    [Header("壓力狀態圖示")]
-    public Sprite stressSprite1; // 0~25
-    public Sprite stressSprite2; // 26~50
-    public Sprite stressSprite3; // 51~75
-    public Sprite stressSprite4; // 76~100
+    [Header("技能提示 UI，壓力100才顯示")]
+    public GameObject skillHintUI;
 
     [Header("滿壓力提醒")]
+    public RectTransform redIcon;
     public float pulseSpeed = 2f;
     public float pulseScale = 1.15f;
 
     int displayStress = -1;
-    Vector3 originalIconScale;
+    Vector3 originalRedScale;
 
     bool isReducingStress = false;
 
     void Start()
     {
-        if (stressIcon != null)
-        {
-            originalIconScale = stressIcon.localScale;
-        }
+        stress = 0f;
+
+        if (redIcon != null)
+            originalRedScale = redIcon.localScale;
+
+        if (skillHintUI != null)
+            skillHintUI.SetActive(false);
 
         UpdateUI();
-        UpdateStressIcon();
+        UpdateStressStageUI();
+        UpdateStressWarning();
     }
 
     void Update()
     {
-        // 技能降壓期間，不自動增加壓力
         if (!isReducingStress)
-        {
             IncreaseStress();
-        }
 
         stress = Mathf.Clamp(stress, 0f, skillReadyStress);
 
         UpdateUI();
-        UpdateStressIcon();
+        UpdateStressStageUI();
+        UpdateSkillHintUI();
         UpdateStressWarning();
     }
 
@@ -73,9 +78,7 @@ public class StressSystem2 : MonoBehaviour
         stress += stressIncreaseSpeed * Time.deltaTime;
 
         if (stress > skillReadyStress)
-        {
             stress = skillReadyStress;
-        }
     }
 
     public bool IsFullStress()
@@ -97,31 +100,35 @@ public class StressSystem2 : MonoBehaviour
         stress = Mathf.Clamp(stress, 0f, skillReadyStress);
     }
 
-    public void StartReduceStressOverTime(float duration)
+    public void ResetStress()
     {
         StopAllCoroutines();
-        StartCoroutine(ReduceStressOverTime(duration));
+
+        stress = 0f;
+        isReducingStress = false;
+
+        UpdateUI();
+        UpdateStressStageUI();
+        UpdateSkillHintUI();
+        UpdateStressWarning();
+    }
+
+    public void UseSkillAndResetStress()
+    {
+        if (!IsFullStress()) return;
+
+        ResetStress();
+    }
+
+    public void StartReduceStressOverTime(float duration)
+    {
+        ResetStress();
     }
 
     IEnumerator ReduceStressOverTime(float duration)
     {
-        isReducingStress = true;
-
-        float startStress = stress;
-        float timer = 0f;
-
-        while (timer < duration)
-        {
-            timer += Time.deltaTime;
-
-            float t = timer / duration;
-            stress = Mathf.Lerp(startStress, 0f, t);
-
-            yield return null;
-        }
-
-        stress = 0f;
-        isReducingStress = false;
+        ResetStress();
+        yield break;
     }
 
     void UpdateUI()
@@ -137,42 +144,52 @@ public class StressSystem2 : MonoBehaviour
         }
     }
 
-    void UpdateStressIcon()
-{
-    if (stressIconImage == null) return;
+    void UpdateStressStageUI()
+    {
+        if (emptyUI != null) emptyUI.SetActive(false);
+        if (greenUI != null) greenUI.SetActive(false);
+        if (yellowUI != null) yellowUI.SetActive(false);
+        if (redUI != null) redUI.SetActive(false);
 
-    if (stress <= 25f)
-    {
-        stressIconImage.sprite = stressSprite1;
+        if (stress >= redStress)
+        {
+            if (redUI != null) redUI.SetActive(true);
+        }
+        else if (stress >= yellowStress)
+        {
+            if (yellowUI != null) yellowUI.SetActive(true);
+        }
+        else if (stress >= greenStress)
+        {
+            if (greenUI != null) greenUI.SetActive(true);
+        }
+        else
+        {
+            if (emptyUI != null) emptyUI.SetActive(true);
+        }
     }
-    else if (stress <= 50f)
+
+    void UpdateSkillHintUI()
     {
-        stressIconImage.sprite = stressSprite2;
+        if (skillHintUI == null) return;
+
+        skillHintUI.SetActive(stress >= skillReadyStress);
     }
-    else if (stress <= 75f)
-    {
-        stressIconImage.sprite = stressSprite3;
-    }
-    else
-    {
-        stressIconImage.sprite = stressSprite4;
-    }
-}
 
     void UpdateStressWarning()
     {
-        if (stressIcon == null) return;
+        if (redIcon == null) return;
 
         if (stress >= skillReadyStress && !isReducingStress)
         {
             float t = Mathf.PingPong(Time.unscaledTime * pulseSpeed, 1f);
             float scale = Mathf.Lerp(1f, pulseScale, t);
 
-            stressIcon.localScale = originalIconScale * scale;
+            redIcon.localScale = originalRedScale * scale;
         }
         else
         {
-            stressIcon.localScale = originalIconScale;
+            redIcon.localScale = originalRedScale;
         }
     }
 }

@@ -1,11 +1,18 @@
 using UnityEngine;
+using System.Collections;
 
 public class MudArea : MonoBehaviour
 {
     [Header("泥土路速度倍率")]
     public float mudSpeedMultiplier = 0.6f;
 
+    [Header("泥土特效持續秒數")]
+    public float mudEffectDuration = 4f;
+
     bool hasPlayedSound = false;
+
+    // 用 static，避免不同泥土物件重複開一堆倒數
+    private static Coroutine mudEffectCoroutine;
 
     void OnEnable()
     {
@@ -22,9 +29,7 @@ public class MudArea : MonoBehaviour
         PlayerStatus status = other.GetComponent<PlayerStatus>();
 
         if (status == null)
-        {
             status = other.GetComponentInParent<PlayerStatus>();
-        }
 
         if (status == null)
         {
@@ -47,6 +52,9 @@ public class MudArea : MonoBehaviour
         PlayerStatus.mudCount++;
         PlayerStatus.itemMoveSpeedMultiplier = mudSpeedMultiplier;
 
+        // 泥土特效：顯示 4 秒後消失
+        PlayMudEffectForSeconds(mudEffectDuration);
+
         if (!hasPlayedSound)
         {
             hasPlayedSound = true;
@@ -68,9 +76,7 @@ public class MudArea : MonoBehaviour
         PlayerStatus status = other.GetComponent<PlayerStatus>();
 
         if (status == null)
-        {
             status = other.GetComponentInParent<PlayerStatus>();
-        }
 
         if (status == null) return;
 
@@ -83,9 +89,42 @@ public class MudArea : MonoBehaviour
             PlayerStatus.mudCount = 0;
             PlayerStatus.itemMoveSpeedMultiplier = 1f;
 
+            // 這裡不要 StopMudEffect
+            // 泥土特效會自己等 4 秒後消失
+
             Debug.Log("離開泥土路，速度恢復：" + PlayerStatus.itemMoveSpeedMultiplier);
         }
 
         hasPlayedSound = false;
+    }
+
+    void PlayMudEffectForSeconds(float duration)
+    {
+        if (MudScreenEffect.instance == null) return;
+
+        MudScreenEffect.instance.PlayMudEffect();
+
+        // 如果 4 秒內又踩到泥土，就重新計時
+        if (mudEffectCoroutine != null)
+        {
+            MudScreenEffect.instance.StopCoroutine(mudEffectCoroutine);
+            mudEffectCoroutine = null;
+        }
+
+        mudEffectCoroutine = MudScreenEffect.instance.StartCoroutine(MudEffectTimer(duration));
+    }
+
+    IEnumerator MudEffectTimer(float duration)
+    {
+        yield return new WaitForSecondsRealtime(duration);
+
+        if (MudScreenEffect.instance != null)
+        {
+            MudScreenEffect.instance.StopMudEffect();
+        }
+
+        mudEffectCoroutine = null;
+
+        Debug.Log("泥土特效持續 " + duration + " 秒後消失");
     }
 }

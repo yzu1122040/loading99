@@ -19,25 +19,47 @@ public class ResultCardSystem : MonoBehaviour
     public GameObject eliteImageSide;
     public GameObject loveImageSide;
 
-    [Header("資料面：按 A/D 後出現")]
-    public GameObject moneyDataSide;
-    public GameObject eliteDataSide;
-    public GameObject loveDataSide;
+    [Header("豪門男女背面")]
+    public GameObject moneyMaleBack;
+    public GameObject moneyFemaleBack;
 
-    [Header("豪門文字")]
-    public TextMeshProUGUI moneyNameText;
-    public TextMeshProUGUI moneyGenderText;
-    public TextMeshProUGUI moneyFamilyText;
+    [Header("菁英男女背面")]
+    public GameObject eliteMaleBack;
+    public GameObject eliteFemaleBack;
 
-    [Header("菁英文字")]
-    public TextMeshProUGUI eliteNameText;
-    public TextMeshProUGUI eliteGenderText;
-    public TextMeshProUGUI eliteFamilyText;
+    [Header("溫馨男女背面")]
+    public GameObject loveMaleBack;
+    public GameObject loveFemaleBack;
 
-    [Header("溫馨文字")]
-    public TextMeshProUGUI loveNameText;
-    public TextMeshProUGUI loveGenderText;
-    public TextMeshProUGUI loveFamilyText;
+    [Header("豪門男文字")]
+    public TextMeshProUGUI moneyMaleNameText;
+    public TextMeshProUGUI moneyMaleGenderText;
+    public TextMeshProUGUI moneyMaleFamilyText;
+
+    [Header("豪門女文字")]
+    public TextMeshProUGUI moneyFemaleNameText;
+    public TextMeshProUGUI moneyFemaleGenderText;
+    public TextMeshProUGUI moneyFemaleFamilyText;
+
+    [Header("菁英男文字")]
+    public TextMeshProUGUI eliteMaleNameText;
+    public TextMeshProUGUI eliteMaleGenderText;
+    public TextMeshProUGUI eliteMaleFamilyText;
+
+    [Header("菁英女文字")]
+    public TextMeshProUGUI eliteFemaleNameText;
+    public TextMeshProUGUI eliteFemaleGenderText;
+    public TextMeshProUGUI eliteFemaleFamilyText;
+
+    [Header("溫馨男文字")]
+    public TextMeshProUGUI loveMaleNameText;
+    public TextMeshProUGUI loveMaleGenderText;
+    public TextMeshProUGUI loveMaleFamilyText;
+
+    [Header("溫馨女文字")]
+    public TextMeshProUGUI loveFemaleNameText;
+    public TextMeshProUGUI loveFemaleGenderText;
+    public TextMeshProUGUI loveFemaleFamilyText;
 
     [Header("翻卡後轉場影片")]
     public GameObject transitionVideoPanel;
@@ -60,7 +82,8 @@ public class ResultCardSystem : MonoBehaviour
 
     private RectTransform card;
     private GameObject currentImageSide;
-    private GameObject currentDataSide;
+    private GameObject currentMaleBack;
+    private GameObject currentFemaleBack;
 
     private bool canFlip = false;
     private bool flipped = false;
@@ -108,14 +131,14 @@ public class ResultCardSystem : MonoBehaviour
         if (!canFlip || flipped) return;
 
         if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D) ||
-    InputSimulator.leftDown || InputSimulator.rightDown)
-{
-    InputSimulator.leftDown = false;
-    InputSimulator.rightDown = false;
+            InputSimulator.leftDown || InputSimulator.rightDown)
+        {
+            InputSimulator.leftDown = false;
+            InputSimulator.rightDown = false;
 
-    flipped = true;
-    StartCoroutine(FlipCard());
-}
+            flipped = true;
+            StartCoroutine(FlipCard());
+        }
 
     }
 
@@ -131,13 +154,14 @@ public class ResultCardSystem : MonoBehaviour
         if (eliteCard != null) eliteCard.SetActive(false);
         if (loveCard != null) loveCard.SetActive(false);
 
+        HideAllBackSides();
+
         GenerateResultAndShowCard();
 
         if (currentImageSide != null)
             currentImageSide.SetActive(true);
 
-        if (currentDataSide != null)
-            currentDataSide.SetActive(false);
+        HideCurrentBackSides();
 
         if (card != null)
             card.localScale = Vector3.one;
@@ -163,9 +187,6 @@ public class ResultCardSystem : MonoBehaviour
     {
         GameManager gm = GameManager.instance;
 
-        if (gm == null)
-            Debug.LogWarning("找不到 GameManager，但仍會用 IdentityData 儲存身份資料");
-
         string finalName = names[Random.Range(0, names.Length)];
         string finalGender = genders[Random.Range(0, genders.Length)];
 
@@ -183,15 +204,21 @@ public class ResultCardSystem : MonoBehaviour
 
         if (gm != null && gm.moneyPoint >= gm.elitePoint && gm.moneyPoint >= gm.lovePoint)
         {
-            SetFamilyAndCard("豪門家庭", moneyCard, moneyImageSide, moneyDataSide, moneyNameText, moneyGenderText, moneyFamilyText, gm);
+            SetFamilyAndCard("豪門家庭", moneyCard, moneyImageSide, moneyMaleBack, moneyFemaleBack, gm);
+            SetTextGroup(moneyMaleNameText, moneyMaleGenderText, moneyMaleFamilyText);
+            SetTextGroup(moneyFemaleNameText, moneyFemaleGenderText, moneyFemaleFamilyText);
         }
         else if (gm != null && gm.elitePoint >= gm.moneyPoint && gm.elitePoint >= gm.lovePoint)
         {
-            SetFamilyAndCard("菁英家庭", eliteCard, eliteImageSide, eliteDataSide, eliteNameText, eliteGenderText, eliteFamilyText, gm);
+            SetFamilyAndCard("菁英家庭", eliteCard, eliteImageSide, eliteMaleBack, eliteFemaleBack, gm);
+            SetTextGroup(eliteMaleNameText, eliteMaleGenderText, eliteMaleFamilyText);
+            SetTextGroup(eliteFemaleNameText, eliteFemaleGenderText, eliteFemaleFamilyText);
         }
         else
         {
-            SetFamilyAndCard("溫馨家庭", loveCard, loveImageSide, loveDataSide, loveNameText, loveGenderText, loveFamilyText, gm);
+            SetFamilyAndCard("溫馨家庭", loveCard, loveImageSide, loveMaleBack, loveFemaleBack, gm);
+            SetTextGroup(loveMaleNameText, loveMaleGenderText, loveMaleFamilyText);
+            SetTextGroup(loveFemaleNameText, loveFemaleGenderText, loveFemaleFamilyText);
         }
     }
 
@@ -199,10 +226,8 @@ public class ResultCardSystem : MonoBehaviour
         string family,
         GameObject cardObject,
         GameObject imageSide,
-        GameObject dataSide,
-        TextMeshProUGUI nameText,
-        TextMeshProUGUI genderText,
-        TextMeshProUGUI familyText,
+        GameObject maleBack,
+        GameObject femaleBack,
         GameManager gm
     )
     {
@@ -218,11 +243,56 @@ public class ResultCardSystem : MonoBehaviour
         }
 
         currentImageSide = imageSide;
-        currentDataSide = dataSide;
+        currentMaleBack = maleBack;
+        currentFemaleBack = femaleBack;
+    }
 
+    void SetTextGroup(
+        TextMeshProUGUI nameText,
+        TextMeshProUGUI genderText,
+        TextMeshProUGUI familyText
+    )
+    {
         if (nameText != null) nameText.text = IdentityData.finalName;
         if (genderText != null) genderText.text = IdentityData.finalGender;
         if (familyText != null) familyText.text = IdentityData.finalFamily;
+    }
+
+    void HideAllBackSides()
+    {
+        if (moneyMaleBack != null) moneyMaleBack.SetActive(false);
+        if (moneyFemaleBack != null) moneyFemaleBack.SetActive(false);
+
+        if (eliteMaleBack != null) eliteMaleBack.SetActive(false);
+        if (eliteFemaleBack != null) eliteFemaleBack.SetActive(false);
+
+        if (loveMaleBack != null) loveMaleBack.SetActive(false);
+        if (loveFemaleBack != null) loveFemaleBack.SetActive(false);
+    }
+
+    void HideCurrentBackSides()
+    {
+        if (currentMaleBack != null)
+            currentMaleBack.SetActive(false);
+
+        if (currentFemaleBack != null)
+            currentFemaleBack.SetActive(false);
+    }
+
+    void ShowGenderBackSide()
+    {
+        HideCurrentBackSides();
+
+        if (IdentityData.finalGender == "男")
+        {
+            if (currentMaleBack != null)
+                currentMaleBack.SetActive(true);
+        }
+        else
+        {
+            if (currentFemaleBack != null)
+                currentFemaleBack.SetActive(true);
+        }
     }
 
     IEnumerator FlipCard()
@@ -249,8 +319,7 @@ public class ResultCardSystem : MonoBehaviour
         if (currentImageSide != null)
             currentImageSide.SetActive(false);
 
-        if (currentDataSide != null)
-            currentDataSide.SetActive(true);
+        ShowGenderBackSide();
 
         t = 0f;
 
@@ -282,11 +351,19 @@ public class ResultCardSystem : MonoBehaviour
 
         transitionVideoPanel.SetActive(true);
 
+        transitionVideo.playOnAwake = false;
+        transitionVideo.isLooping = false;
+
         transitionVideo.Stop();
         transitionVideo.time = 0;
+        transitionVideo.Prepare();
+
+        while (!transitionVideo.isPrepared)
+            yield return null;
+
         transitionVideo.Play();
 
-        yield return new WaitForSecondsRealtime(0.1f);
+        yield return new WaitForSecondsRealtime(0.3f);
 
         while (transitionVideo.isPlaying)
             yield return null;

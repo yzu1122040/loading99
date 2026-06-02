@@ -37,6 +37,7 @@ public class GrandmaNPC : MonoBehaviour
         if (triggered) return;
 
         Vector3 pos = transform.position;
+float npcSpeedMultiplier = FamilySkillManager.GetNPCSpeedMultiplier();
 
         // X：橫穿馬路，預設往右
         pos.x += crossSpeed * Time.deltaTime;

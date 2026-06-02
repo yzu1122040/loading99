@@ -19,10 +19,12 @@ public class EliteSystem2 : MonoBehaviour
     Vector2 originalElitePosition;
     Coroutine eliteBounceCoroutine;
 
+    [Header("菁英值資料")]
     public int eliteValue = 0;
-    public Text eliteText;
-
     public int maxElite = 9999;
+
+    [Header("菁英值文字")]
+    public Text eliteText;
 
     void Start()
     {
@@ -39,18 +41,39 @@ public class EliteSystem2 : MonoBehaviour
 
     public void AddElite(int amount)
     {
-        eliteValue += amount;
+        // 如果有人用 AddElite(-10) 來扣分，也幫他轉成 ReduceElite(10)
+        // 這樣統計不會漏掉
+        if (amount < 0)
+        {
+            ReduceElite(Mathf.Abs(amount));
+            return;
+        }
 
-        if (eliteValue < 0)
-            eliteValue = 0;
+        if (amount == 0) return;
+
+        int beforeValue = eliteValue;
+
+        eliteValue += amount;
 
         if (eliteValue > maxElite)
             eliteValue = maxElite;
 
+        if (eliteValue < 0)
+            eliteValue = 0;
+
+        int actualAdded = eliteValue - beforeValue;
+
         UpdateUI();
 
-        if (amount > 0)
+        // 只有真的有加到值，才統計、跳動、播特效
+        if (actualAdded > 0)
         {
+            // 第五步：回報第二關統計，加了多少經歷值
+            if (Level2StatsManager.instance != null)
+            {
+                Level2StatsManager.instance.AddElite(actualAdded);
+            }
+
             PlayEliteBounce();
             PlayStarEffect();
         }
@@ -58,12 +81,28 @@ public class EliteSystem2 : MonoBehaviour
 
     public void ReduceElite(int amount)
     {
+        if (amount <= 0) return;
+
+        int beforeValue = eliteValue;
+
         eliteValue -= amount;
 
         if (eliteValue < 0)
             eliteValue = 0;
 
+        int actualLost = beforeValue - eliteValue;
+
         UpdateUI();
+
+        // 只有真的有扣到值，才統計
+        if (actualLost > 0)
+        {
+            // 第六步：回報第二關統計，扣了多少經歷值
+            if (Level2StatsManager.instance != null)
+            {
+                Level2StatsManager.instance.LoseElite(actualLost);
+            }
+        }
     }
 
     void UpdateUI()

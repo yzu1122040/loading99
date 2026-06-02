@@ -7,7 +7,7 @@ public class ArduinoInput : MonoBehaviour
 
     void Start()
     {
-        sp = new SerialPort("COM6", 9600);
+        sp = new SerialPort("COM4", 9600);
         sp.NewLine = "\n";
         sp.ReadTimeout = 5;
         sp.Open();

@@ -8,13 +8,19 @@ public class GameSoundManager : MonoBehaviour
     public AudioClip mudSound;
     public float mudSoundDuration = 3f;
 
+    [Range(0f, 1f)]
+    public float mudVolume = 1f;
+
+    public float mudVolumeScale = 2f;
+
     [Header("施工區音效")]
     public AudioClip constructionSound;
     public float constructionSoundDuration = 2f;
 
-    [Header("音量")]
     [Range(0f, 1f)]
-    public float volume = 1f;
+    public float constructionVolume = 1f;
+
+    public float constructionVolumeScale = 2f;
 
     void Awake()
     {
@@ -23,15 +29,29 @@ public class GameSoundManager : MonoBehaviour
 
     public void PlayMudSound()
     {
-        PlaySoundLimited(mudSound, mudSoundDuration);
+        PlaySoundLimited(
+            mudSound,
+            mudSoundDuration,
+            mudVolume,
+            mudVolumeScale
+        );
     }
 
     public void PlayConstructionSound()
     {
-        PlaySoundLimited(constructionSound, constructionSoundDuration);
+        PlaySoundLimited(
+            constructionSound,
+            constructionSoundDuration,
+            constructionVolume,
+            constructionVolumeScale
+        );
     }
 
-    void PlaySoundLimited(AudioClip clip, float duration)
+    void PlaySoundLimited(
+        AudioClip clip,
+        float duration,
+        float volume,
+        float volumeScale)
     {
         if (clip == null)
         {
@@ -42,10 +62,10 @@ public class GameSoundManager : MonoBehaviour
         GameObject temp = new GameObject("TempAudio");
         AudioSource audio = temp.AddComponent<AudioSource>();
 
-        audio.clip = clip;
-        audio.volume = volume;
         audio.spatialBlend = 0f;
-        audio.Play();
+        audio.volume = volume;
+
+        audio.PlayOneShot(clip, volumeScale);
 
         Destroy(temp, duration);
     }
