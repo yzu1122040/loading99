@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Video;
+using System.Collections;
 
 public class QuestionSystem : MonoBehaviour
 {
@@ -9,6 +10,12 @@ public class QuestionSystem : MonoBehaviour
     public GameObject questionPanel3;
     public GameObject questionPanel4;
     public GameObject questionPanel5;
+
+    [Header("遊戲規則 Panel：只會在第一題前顯示一次")]
+    public GameObject rulePanel;
+
+    [Header("規則 Panel 顯示秒數")]
+    public float ruleShowTime = 2f;
 
     [Header("情境2播完後的選項 Panel")]
     public GameObject questionPanel2Choice;
@@ -27,6 +34,9 @@ public class QuestionSystem : MonoBehaviour
 
     private bool isQuestionOpen = false;
     private int currentQuestionIndex = 0;
+
+    // 避免規則 Panel 重複顯示
+    private bool hasShownRulePanel = false;
 
     void Start()
     {
@@ -47,19 +57,65 @@ public class QuestionSystem : MonoBehaviour
         CloseAllPanels();
 
         currentQuestionIndex++;
-
-        if (currentQuestionIndex == 1 && questionPanel1 != null)
-            questionPanel1.SetActive(true);
-        else if (currentQuestionIndex == 2 && questionPanel2 != null)
-            questionPanel2.SetActive(true);
-        else if (currentQuestionIndex == 3 && questionPanel3 != null)
-            questionPanel3.SetActive(true);
-        else if (currentQuestionIndex == 4 && questionPanel4 != null)
-            questionPanel4.SetActive(true);
-        else if (currentQuestionIndex == 5 && questionPanel5 != null)
-            questionPanel5.SetActive(true);
-
         isQuestionOpen = true;
+
+        // 只有第一題前顯示一次遊戲規則
+        if (currentQuestionIndex == 1 && !hasShownRulePanel)
+        {
+            hasShownRulePanel = true;
+            ShowRulePanel();
+        }
+        else
+        {
+            // 第二題以後直接顯示題目，不再跳提示 Panel
+            ShowCurrentQuestionPanel();
+        }
+    }
+
+    void ShowRulePanel()
+    {
+        CloseAllPanels();
+
+        if (rulePanel != null)
+        {
+            rulePanel.SetActive(true);
+            rulePanel.transform.SetAsLastSibling();
+        }
+
+        StartCoroutine(RuleThenShowQuestion());
+    }
+
+    IEnumerator RuleThenShowQuestion()
+    {
+        yield return new WaitForSecondsRealtime(ruleShowTime);
+
+        CloseAllPanels();
+        ShowCurrentQuestionPanel();
+    }
+
+    void ShowCurrentQuestionPanel()
+    {
+        GameObject questionPanel = GetCurrentQuestionPanel();
+
+        if (questionPanel != null)
+        {
+            questionPanel.SetActive(true);
+            questionPanel.transform.SetAsLastSibling();
+        }
+
+        Time.timeScale = 0f;
+        isQuestionOpen = true;
+    }
+
+    GameObject GetCurrentQuestionPanel()
+    {
+        if (currentQuestionIndex == 1) return questionPanel1;
+        if (currentQuestionIndex == 2) return questionPanel2;
+        if (currentQuestionIndex == 3) return questionPanel3;
+        if (currentQuestionIndex == 4) return questionPanel4;
+        if (currentQuestionIndex == 5) return questionPanel5;
+
+        return null;
     }
 
     public void OpenQuestion2ChoicePanel()
@@ -115,6 +171,8 @@ public class QuestionSystem : MonoBehaviour
 
     public void CloseQuestion()
     {
+        StopAllCoroutines();
+
         CloseAllPanels();
         isQuestionOpen = false;
 
@@ -187,6 +245,8 @@ public class QuestionSystem : MonoBehaviour
         if (questionPanel3 != null) questionPanel3.SetActive(false);
         if (questionPanel4 != null) questionPanel4.SetActive(false);
         if (questionPanel5 != null) questionPanel5.SetActive(false);
+
+        if (rulePanel != null) rulePanel.SetActive(false);
 
         if (questionPanel2Choice != null) questionPanel2Choice.SetActive(false);
         if (questionPanel3Choice != null) questionPanel3Choice.SetActive(false);

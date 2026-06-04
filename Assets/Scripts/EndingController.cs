@@ -24,10 +24,10 @@ public class EndingController : MonoBehaviour
     public GameObject failVideoPanel;
     public VideoPlayer failVideoPlayer;
 
-    [Header("結束後自動回封面 Scene")]
+    [Header("成功結束後自動回封面 Scene")]
     public string startSceneName = "Run_1(0430)";
 
-    [Header("影片播完後延遲幾秒回封面")]
+    [Header("成功影片播完後延遲幾秒回封面")]
     public float returnDelayAfterVideo = 0.5f;
 
     private bool successStarted = false;
@@ -221,8 +221,8 @@ public class EndingController : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("【EndingController】FailVideoPlayer 沒有拖，直接回封面");
-            ReturnToStartScene();
+            Debug.LogWarning("【EndingController】FailVideoPlayer 沒有拖，直接顯示重玩選單");
+            ShowRestartPanelAfterFailVideo();
         }
     }
 
@@ -234,8 +234,28 @@ public class EndingController : MonoBehaviour
 
     void OnFailVideoFinished(VideoPlayer vp)
     {
-        Debug.Log("【EndingController】失敗影片播放完畢，準備回封面");
-        ReturnToStartScene();
+        Debug.Log("【EndingController】失敗影片播放完畢，顯示重玩選單");
+        ShowRestartPanelAfterFailVideo();
+    }
+
+    void ShowRestartPanelAfterFailVideo()
+    {
+        if (failVideoPlayer != null)
+            failVideoPlayer.Stop();
+
+        if (failVideoPanel != null)
+            failVideoPanel.SetActive(false);
+
+        FailRestartController restartController = FindObjectOfType<FailRestartController>();
+
+        if (restartController != null)
+        {
+            restartController.ShowRestartPanelOnly();
+        }
+        else
+        {
+            Debug.LogWarning("【EndingController】找不到 FailRestartController，請確認場景有 FailRestartSystem");
+        }
     }
 
     void ReturnToStartScene()

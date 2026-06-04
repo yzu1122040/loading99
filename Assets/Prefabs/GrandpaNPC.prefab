@@ -156,6 +156,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   zMoveSpeed: 4
   xMoveSpeed: 5
+  randomizeZSpeed: 1
+  minZSpeed: 4
+  maxZSpeed: 6
   minX: -4
   maxX: 13
   arriveZ: -8

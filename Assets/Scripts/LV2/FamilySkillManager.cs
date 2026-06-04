@@ -80,6 +80,14 @@ public class FamilySkillManager : MonoBehaviour
         Debug.Log("UseSkill() 已經被呼叫");
 
         skillRunning = true;
+        if (PlayerVisual.instance != null)
+{
+    PlayerVisual.instance.ShowSkillEffect();
+}
+else
+{
+    Debug.LogWarning("PlayerVisual.instance 沒抓到");
+}
 
         if (stressSystem != null)
         {
@@ -134,6 +142,7 @@ public class FamilySkillManager : MonoBehaviour
         skillRunning = false;
 
         Debug.Log("菁英家庭技能結束：ItemMove 速度恢復");
+        PlayerVisual.instance.HideSkillEffect();
     }
 
     IEnumerator RichFamilySkill()
@@ -150,6 +159,7 @@ public class FamilySkillManager : MonoBehaviour
         skillRunning = false;
 
         Debug.Log("豪門家庭技能結束");
+        PlayerVisual.instance.HideSkillEffect();
     }
 
     IEnumerator LoveFamilySkill()
@@ -183,6 +193,7 @@ public class FamilySkillManager : MonoBehaviour
         skillRunning = false;
 
         Debug.Log("溫馨家庭技能結束，恢復一般生成");
+        PlayerVisual.instance.HideSkillEffect();
     }
 
     void ClearAllObstacles()

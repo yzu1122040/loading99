@@ -144,7 +144,7 @@ GameObject:
   - component: {fileID: 8143135091634681190}
   m_Layer: 0
   m_Name: GrandmaNPC 1 1
-  m_TagString: Untagged
+  m_TagString: NPC
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

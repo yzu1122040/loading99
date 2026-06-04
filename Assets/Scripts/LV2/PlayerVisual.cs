@@ -19,6 +19,9 @@ public class PlayerVisual : MonoBehaviour
     [Header("預設性別")]
     public string defaultGender = "男";
 
+    [Header("技能疊加圖片")]
+    public GameObject skillEffectObject;
+
     GameObject currentObject;
 
     void Awake()
@@ -29,6 +32,8 @@ public class PlayerVisual : MonoBehaviour
     void Start()
     {
         StartCoroutine(DelayShowNormal());
+        if (skillEffectObject != null)
+            skillEffectObject.SetActive(false);
     }
 
     IEnumerator DelayShowNormal()
@@ -100,6 +105,9 @@ public class PlayerVisual : MonoBehaviour
         }
 
         ShowObject(currentObject);
+         // 暈眩時技能圖也關掉，避免疊在暈眩圖上
+        if (skillEffectObject != null)
+            skillEffectObject.SetActive(false);
     }
 
     public void ShowFlat()
@@ -192,4 +200,54 @@ public class PlayerVisual : MonoBehaviour
         if (currentObject == null) return null;
         return currentObject.transform;
     }
+
+   public void ShowSkillEffect()
+{
+    Debug.Log("【PlayerVisual】ShowSkillEffect 被呼叫");
+
+    // 先確保正常角色圖有顯示
+    ShowNormal();
+
+    if (skillEffectObject == null)
+    {
+        Debug.LogWarning("【PlayerVisual】skillEffectObject 沒有拖！");
+        return;
+    }
+
+    skillEffectObject.SetActive(true);
+
+    // 重要：因為 HideAllCharacters() 會把 SpriteRenderer 關掉，
+    // 所以這裡一定要重新打開 SkillEffect 的 Renderer
+    SpriteRenderer[] renderers = skillEffectObject.GetComponentsInChildren<SpriteRenderer>(true);
+
+    foreach (SpriteRenderer sr in renderers)
+    {
+        sr.enabled = true;
+
+        Color c = sr.color;
+        c.a = 1f;
+        sr.color = c;
+
+        sr.sortingOrder = 100;
+    }
+
+    Image[] images = skillEffectObject.GetComponentsInChildren<Image>(true);
+
+    foreach (Image img in images)
+    {
+        img.enabled = true;
+
+        Color c = img.color;
+        c.a = 1f;
+        img.color = c;
+    }
+
+    Debug.Log("【PlayerVisual】技能圖已打開：" + skillEffectObject.name);
+}
+
+    public void HideSkillEffect()
+{
+    if (skillEffectObject != null)
+        skillEffectObject.SetActive(false);
+}
 }
